@@ -1,0 +1,109 @@
+# DRCC-DOS: assuntos por caso
+
+Guia rápido para professores. O jogo tem 4 casos, pensados para serem jogados
+nesta ordem, que segue a ordem de aprendizado: primeiro como um banco é
+projetado e construído, depois como consultar e modificar os dados, depois os
+recursos de BD2 e, por fim, segurança.
+
+Roda no navegador, sem instalação e sem servidor (SQLite dentro da página).
+As respostas em SQL são corrigidas pelo **resultado** da consulta, não pelo
+texto, então qualquer forma correta de escrever é aceita.
+
+| Caso | Nome | Disciplina | Foco | Missões | Situação |
+|------|------|-----------|------|---------|----------|
+| 01 | Operação Borracha (Detran) | BD1 | Modelo ER, DDL e normalização | 24 | pronto |
+| 02 | Sexta-feira 13 no Banco XCorp | BD1 | SELECT e reconhecimento de INSERT/UPDATE/DELETE | 36 | pronto |
+| 03 | Pix em Dobro (CapivaraPay) | BD2 | transações, triggers, views, recursivas, procedimentos, OLAP | — | em produção |
+| 04 | Operação Aspas (Loja Mandacaru) | Segurança | injeção de SQL e defesa | 18 | pronto |
+
+Tipos de missão:
+
+- **SQL:** o aluno escreve uma consulta. O banco do caso é só leitura.
+- **Múltipla escolha (A–D):** para conceitos e para *reconhecer* comandos sem executá-los. Errar custa pontos, e o jogo explica por que cada alternativa está certa ou errada.
+- **Laboratório:** o aluno trabalha numa cópia do banco, onde pode criar, alterar e modificar. `RESETAR` volta a cópia ao original.
+- **Formulário (só no Caso 04):** o aluno digita num formulário de login ou busca e vê o SQL que o sistema monta com o que ele digitou.
+
+---
+
+## Caso 01: Operação Borracha (BD1: Modelo ER, DDL e normalização)
+
+**História.** Três carros clonados pararam de receber multas no Detran. Alguém
+mexeu na estrutura do banco. O aluno aprende como um banco é projetado e
+construído e, com isso, descobre o que foi alterado e por quem.
+
+Quase não há SELECT: só `SELECT *` para abrir uma tabela. Consultas ficam para o Caso 02.
+
+| Cap. | Título | O que o aluno faz | Assuntos |
+|------|--------|-------------------|----------|
+| 1 | Primeiro dia na DRCC | abre uma tabela; linhas x colunas | tabela, registro, atributo |
+| 2 | O modelo do Detran | lê um diagrama ER e modela um relacionamento novo | entidade, atributo, relacionamento, chave primária, cardinalidade 1:N e N:N, chave estrangeira, tabela associativa |
+| 3 | A estrutura foi mexida | lê o catálogo (`sqlite_master`), compara a tabela atual com o backup e lê um `CREATE TABLE` | DDL x DML, `CREATE TABLE`, `PRIMARY KEY`, `UNIQUE`, `REFERENCES`, `ALTER TABLE` |
+| 4 | No laboratório | escreve DDL numa cópia do banco | `CREATE TABLE` com PK e FK, `ALTER TABLE ADD COLUMN`, `ALTER TABLE DROP COLUMN`, `DROP TABLE` x `DELETE` |
+| 5 | A planilha antiga | analisa uma planilha importada sem normalização e conserta a 1FN | 1FN (valores atômicos), anomalia de atualização, 2FN/3FN (dependência da chave), PK composta, `NOT NULL` |
+| 6 | Quem mexeu? | lê o log de comandos e cruza com os funcionários | fechamento do caso; gancho para DML |
+
+## Caso 02: Sexta-feira 13 no Banco XCorp (BD1: consultas e modificações)
+
+**História.** Na madrugada de sexta-feira 13, alguém entrou no sistema do banco
+XCorp e espalhou dinheiro por contas de laranjas. O aluno segue o rastro só com
+consultas e, no fim, lê o que o script do invasor mudou nos dados.
+
+| Cap. | Título | Assuntos |
+|------|--------|----------|
+| 1 | Um caso de verdade | `SELECT *`, escolher colunas, `LIMIT` |
+| 2 | A madrugada de sexta-feira 13 | `WHERE` com texto e número, `AND`, `IN`, `LIKE` com `%` |
+| 3 | Siga o dinheiro | `IS NULL`, `ORDER BY ... DESC`, `COUNT`, `SUM`, `DISTINCT` |
+| 4 | A rede de laranjas | `GROUP BY`, `HAVING` |
+| 5 | Rastreando o fantasma | `JOIN` com apelidos de tabela, `LEFT JOIN` (achar o que não tem par) |
+| 6 | O mandado | subconsulta com `=` e com `IN`; consulta final juntando tudo |
+| 7 | O que o script mudou | **reconhecer** `INSERT`, `UPDATE` e `DELETE` num log; `EXCEPT` e `INTERSECT` para comparar backup e tabela atual; laboratório com `INSERT`, `UPDATE ... WHERE` e `DELETE ... WHERE` |
+
+No capítulo 7 o foco é o aluno entender o que cada comando de modificação fez.
+Escrever modificações acontece só nas três missões de laboratório.
+
+## Caso 03: Pix em Dobro (BD2) — em produção
+
+**História.** Clientes da fintech CapivaraPay estão sacando o mesmo saldo duas
+vezes. Não há hacker: a falha é do próprio sistema. O aluno precisa achar,
+provar e consertar.
+
+Assuntos previstos:
+
+- transações (`BEGIN`, `COMMIT`, `ROLLBACK`) e propriedades ACID
+- concorrência: o saque duplo como condição de corrida
+- restrições (`CHECK`, `NOT NULL`, `UNIQUE`, FK) como defesa
+- triggers
+- views
+- `GRANT` / `REVOKE` (como reconhecimento: o SQLite não tem usuários)
+- índices e plano de execução (`EXPLAIN QUERY PLAN`)
+- funções de janela (`ROW_NUMBER`, `SUM() OVER`, `LAG`)
+- consultas recursivas (`WITH RECURSIVE`, ex.: seguir uma cadeia de transferências)
+- funções e procedimentos (simulados: o SQLite não tem stored procedures)
+- OLAP: agregações por várias dimensões, subtotais
+
+Fica de fora, de propósito: álgebra relacional, teoria formal e JDBC/ODBC.
+
+## Caso 04: Operação Aspas (Segurança: injeção de SQL)
+
+**História.** Os dados de clientes da Loja Mandacaru vazaram. O aluno acha o
+ataque nos logs, reproduz num laboratório e corrige o código. É o último caso
+porque usa tudo dos anteriores (`WHERE`, `HAVING`, `JOIN`, subconsulta, `UNION`).
+
+| Cap. | Título | Assuntos |
+|------|--------|----------|
+| 1 | O vazamento | achar o ataque nos logs: `WHERE`, aspas dentro de texto (`''`), `GROUP BY`/`HAVING`, `ORDER BY` |
+| 2 | Laboratório: a porta dos fundos | como o login monta o SQL concatenando texto; quebrar a consulta com uma aspa; `' OR '1'='1` (e por que `AND` tem precedência sobre `OR`); comentário `--` |
+| 3 | Laboratório: o vazamento por UNION | `UNION`; descobrir o número de colunas; ler o catálogo do banco; extrair as senhas |
+| 4 | Fechando a porta | consulta parametrizada (o mesmo ataque falha); reconhecer código seguro; hash de senha; princípio do menor privilégio |
+| 5 | Quem é Apóstrofo? | `JOIN` + subconsulta para identificar o atacante |
+
+Os ataques acontecem só num formulário simulado, dentro do jogo. O epílogo
+lembra que invadir sistema alheio é crime (Lei 12.737/2012).
+
+---
+
+## Uso em sala
+
+- Cada caso leva de 1h30 a 3h, dependendo da turma. O progresso fica salvo no navegador.
+- Comandos úteis: `DICA` (até 3 por missão, cada uma custa pontos), `GUIA` (explicação do comando da missão), `TABELAS` e `ESTRUTURA <tabela>`.
+- **Modo professor:** abra o jogo com `?professor` no fim do endereço. Aparecem `GABARITO` (mostra a resposta) e `IR <n>` (pula para a missão n), úteis para demonstrar em aula.

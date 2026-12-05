@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DRCC-DOS · SQL Game</title>
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+  <div class="crt em-home" id="crt">
+    <section class="home" id="home" aria-label="Menu principal">
+      <div class="home-topo">
+        <pre class="home-logo" aria-label="DRCC-DOS">
+██████╗ ██████╗  ██████╗ ██████╗      ██████╗  ██████╗ ███████╗
+██╔══██╗██╔══██╗██╔════╝██╔════╝      ██╔══██╗██╔═══██╗██╔════╝
+██║  ██║██████╔╝██║     ██║     █████╗██║  ██║██║   ██║███████╗
+██║  ██║██╔══██╗██║     ██║     ╚════╝██║  ██║██║   ██║╚════██║
+██████╔╝██║  ██║╚██████╗╚██████╗      ██████╔╝╚██████╔╝███████║
+╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚═════╝      ╚═════╝  ╚═════╝ ╚══════╝</pre>
+        <div class="home-sub">INVESTIGAÇÕES EM SQL · DIVISÃO DE REPRESSÃO A CRIMES CIBERNÉTICOS</div>
+        <div class="home-agente" id="home-agente"></div>
+      </div>
+      <div class="home-corpo">
+        <div class="home-lista" id="home-lista" role="listbox" aria-label="Casos"></div>
+        <div class="home-dossie" id="home-dossie"></div>
+      </div>
+      <div class="home-rodape">
+        <span>↑ ↓ escolher caso · ENTER abrir · M música</span>
+        <button type="button" id="btn-como">[ Como jogar ]</button>
+        <button type="button" id="btn-prof">[ Para professores ]</button>
+        <button type="button" class="btn-musica">[ ♪ Música: desligada ]</button>
+      </div>
+      <div class="ticker"><div class="ticker-txt" id="ticker"></div></div>
+    </section>
+    <header class="status" id="status">DRCC-DOS</header>
+    <main class="screen" id="screen" aria-live="polite"></main>
+    <div class="keyboard hidden" id="keyboard" aria-label="Teclado SQL"></div>
+    <form class="input-line" id="form" autocomplete="off">
+      <label class="prompt" id="prompt" for="cmd">C:\DRCC&gt;</label>
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocomplete="off">
+    </form>
+    <nav class="fkeys" id="fkeys">
+      <button data-cmd="AJUDA"><b>F1</b> Ajuda</button>
+      <button data-cmd="MISSAO"><b>F2</b> Missão</button>
+      <button data-cmd="DICA"><b>F3</b> Dica</button>
+      <button data-cmd="PISTAS"><b>F4</b> Pistas</button>
+      <button data-cmd="TABELAS"><b>F5</b> Tabelas</button>
+      <button data-cmd="GUIA"><b>F6</b> Guia</button>
+      <button data-cmd="TECLADO"><b>F7</b> Teclado</button>
+      <button data-cmd="MUSICA" class="btn-musica-f"><b>F8</b> Música</button>
+      <button data-cmd="MENU"><b>F10</b> Menu</button>
+    </nav>
+    <div class="scanlines"></div>
+  </div>
+
+  <script src="vendor/sql-asm.js"></script>
+  <script src="js/guia.js"></script>
+  <script src="js/casos/caso01-db.js"></script>
+  <script src="js/casos/caso01-missoes.js"></script>
+  <script src="js/casos/caso02-db.js"></script>
+  <script src="js/casos/caso02-missoes.js"></script>
+  <script src="js/casos/caso04-db.js"></script>
+  <script src="js/casos/caso04-missoes.js"></script>
+  <script src="js/casos/em-breve.js"></script>
+  <script src="js/musica.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/terminal.js"></script>
+</body>
+</html>
