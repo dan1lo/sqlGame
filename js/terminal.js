@@ -1,6 +1,7 @@
 // Tela do jogo: terminal estilo MS-DOS, menu de casos, comandos, progresso salvo.
 (function () {
   'use strict';
+  const evento = (nome) => { if (window.SQLGAME_EVENTO) window.SQLGAME_EVENTO(nome); };
 
   const E = window.SQLGAME_ENGINE;
   // ---------- idioma (js/i18n.js) ----------
@@ -260,6 +261,7 @@
       else print(L('Caso não encontrado. Digite CASOS para ver a lista.'), 'erro');
       return;
     }
+    evento(`caso-${id}-${modoDesafio ? 'desafio' : 'aberto'}`);
     fecharLab();
     if (db) db.close(); // o sql.js em asm.js tem memória limitada
     caso = CASOS[id];
@@ -344,6 +346,7 @@
     const usadas = e.dicas[e.missao] || 0;
     const erros = e.erros[e.missao] || 0;
     const ganho = Math.max(10, 100 - [0, 10, 30, 70][usadas] - (desafio ? 10 : 20) * erros);
+    if (!desafio) evento(`caso-${caso.id}-missao-${String(e.missao + 1).padStart(2, '0')}`);
     e.pontos += ganho;
     print('');
     MUSICA.jingle();
@@ -387,6 +390,7 @@
       const rec = save.recordes[caso.id];
       const novoRec = !rec || e.pontos > rec.pontos || (e.pontos === rec.pontos && seg < rec.tempo);
       if (novoRec) save.recordes[caso.id] = { pontos: e.pontos, tempo: seg, data: hoje() };
+      evento(`caso-${caso.id}-desafio-concluido`);
       salvar();
       print('');
       print(L('══════ DESAFIO CONCLUÍDO · CASO {0} ══════', caso.id), 'titulo');
@@ -399,6 +403,7 @@
       return;
     }
     e.concluido = true;
+    if (!e.concluidoEm) evento(`caso-${caso.id}-resolvido`);
     e.concluidoEm = e.concluidoEm || hoje();
     salvar();
     print(caso.epilogo, 'ascii');
@@ -617,6 +622,7 @@
   }
 
   function cmdCertificado(arg) {
+    evento('certificado');
     const id = idDe(arg);
     if (!id || !CASOS[id]) { print(L('Uso: CERTIFICADO <caso>   (ex.: CERTIFICADO 1)'), 'erro'); return; }
     const e = save.casos[id];
@@ -681,6 +687,7 @@
   }
 
   function cmdExportar() {
+    evento('exportar');
     if (!save.nome) { print(L('Identifique-se primeiro (MENU).'), 'erro'); return; }
     if (!save.turma) print(L('Dica: informe sua turma com TURMA <código> antes de exportar.'), 'dim');
     const cod = codigoProgresso();
@@ -1074,7 +1081,9 @@
   Reescrito com ajuda de IA (Claude, Anthropic).
 
   Código: github.com/dan1lo/sqlGame
-  Nomes, empresas e dados dos casos são fictícios.`;
+  Nomes, empresas e dados dos casos são fictícios.
+  Licença CC BY-NC-ND 4.0: use e compartilhe com
+  crédito; para adaptar ou vender, fale comigo.`;
   const SOBRE = TX.sobre || SOBRE_PT;
 
   document.getElementById('btn-sobre').onclick = () => modalHome(SOBRE, { src: 'img/danilo-dos.png', alt: L('Retrato pixelado de Danilo Monteiro') });

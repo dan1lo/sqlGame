@@ -1,0 +1,30 @@
+DRCC-DOS: um jogo para aprender SQL
+Copyright (c) 2018-2026 Danilo Monteiro
+
+Este trabalho (código, casos, missões, textos, músicas e imagens) está
+licenciado sob a Creative Commons Atribuição-NãoComercial-SemDerivações 4.0
+Internacional (CC BY-NC-ND 4.0).
+
+Você pode:
+  - usar o jogo (inclusive em aulas, cursos e escolas, públicas ou privadas,
+    desde que o acesso ao jogo seja gratuito para os alunos);
+  - copiar e redistribuir o material em qualquer meio ou formato.
+
+Desde que:
+  - Atribuição: dê o crédito ao autor (Danilo Monteiro) e indique o link
+    https://github.com/dan1lo/sqlGame;
+  - NãoComercial: não use o material para fins comerciais (por exemplo,
+    vender o jogo, cobrar pelo acesso a ele ou incluí-lo em produto pago);
+  - SemDerivações: não distribua versões modificadas (novos casos, traduções,
+    mudanças no código ou nos textos).
+
+Para modificar, adaptar ou usar comercialmente, peça autorização ao autor:
+https://www.linkedin.com/in/prof-danilo-monteiro
+
+Texto legal completo da licença:
+https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.pt
+(resumo: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br)
+
+Exceções (componentes de terceiros, com licença própria):
+  - vendor/sql-asm.js: sql.js (https://github.com/sql-js/sql.js),
+    licença MIT; inclui o SQLite, que é de domínio público.

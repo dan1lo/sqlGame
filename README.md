@@ -52,3 +52,7 @@ legacy/             versão original de 2020 (PHP + MySQL)
 ```
 
 Todos os nomes, empresas e dados do jogo são fictícios.
+
+## Licença
+
+© 2018–2026 Danilo Monteiro. Licenciado sob [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pt-br): pode usar e compartilhar, inclusive em aulas, dando o crédito; não pode modificar nem usar comercialmente. Para adaptar ou para uso comercial, fale com o autor pelo [LinkedIn](https://www.linkedin.com/in/prof-danilo-monteiro). Detalhes e exceções (sql.js, MIT) em [LICENSE](LICENSE).

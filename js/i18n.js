@@ -362,7 +362,9 @@
       '  Rewritten with help from AI (Claude, Anthropic).\n' +
       '\n' +
       '  Code: github.com/dan1lo/sqlGame\n' +
-      '  Names, companies and case data are fictional.',
+      '  Names, companies and case data are fictional.\n' +
+      '  License CC BY-NC-ND 4.0: use and share with\n' +
+      '  credit; to adapt or sell it, contact me.',
 
     como: 'HOW TO PLAY\n' +
       '\n' +
