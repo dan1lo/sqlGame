@@ -123,7 +123,7 @@ Regras que aprendi escrevendo estas:
 
 **Ordem dos casos (ordem de aprendizado, decidida em 05/12/2026):** 01 modelo ER, DDL e normalização → 02 `SELECT` e reconhecimento de `INSERT`/`UPDATE`/`DELETE` → 03 BD2 (transações, triggers, views, índices, recursivas, procedimentos, OLAP) → 04 injeção de SQL como fechamento. Saves antigos são migrados sozinhos (o XCorp era o Caso 01).
 
-**Caso 04, Operação Aspas (SQL Injection)** ✅ pronto, ver seção 7. **Caso 03** aparece no menu como "em breve". Assuntos por caso para os professores: `docs/ASSUNTOS-POR-CASO.md`.
+**Caso 03, Pix em Dobro (BD2)** ✅ pronto, ver seção 8. **Caso 04, Operação Aspas (SQL Injection)** ✅ pronto, ver seção 7. Assuntos por caso para os professores: `docs/ASSUNTOS-POR-CASO.md`.
 
 **Ideias soltas**
 - Caso 03 com `CASE`, funções de data e `WINDOW` para turmas avançadas.
@@ -155,7 +155,15 @@ Regras que aprendi escrevendo estas:
 
 **Cuidado ético.** O epílogo avisa que isso só pode ser feito em sistemas próprios ou com autorização por escrito (Lei 12.737/2012). Vale reforçar em aula. O ataque só existe no laboratório do jogo: nada sai do navegador.
 
-## 8. Proposta: Caso 03 para Banco de Dados 2
+## 8. Caso 03: Pix em Dobro (Banco de Dados 2)
+
+**Feito (05/12/2026):** 33 missões em 11 capítulos. O que mudou em relação à proposta abaixo:
+- o golpe é uma **atualização perdida** (dois Pix pela API no mesmo segundo leem o mesmo saldo), descoberta com `GROUP BY` (8 pares) e depois com `LAG` (14 pares, porque 6 tinham 1 segundo de diferença);
+- o dinheiro sobe por uma cadeia de repasses (`WITH RECURSIVE`) até a HV Consultoria, do tech lead Heitor Vasconcelos, que fechou como "não reproduzível" o chamado da estagiária que descrevia o bug;
+- o motor ganhou: transações reais no laboratório (o `verificar` recebe o histórico e se há transação aberta), triggers e procedimentos com `;` no corpo, procedimentos simulados (`CREATE PROCEDURE ... BEGIN ... END`, `CALL`, comando `PROCEDIMENTOS`), funções do caso (`mascarar_cpf` via `create_function`) e testes que rodam dentro de um `SAVEPOINT` desfeito no final;
+- concorrência ficou em múltipla escolha com linha do tempo, mais um laboratório que testa o `UPDATE` do aluno simulando o segundo toque.
+
+### Proposta original
 
 (Também entram aqui consultas recursivas, funções/procedimentos e OLAP. `INSERT`/`UPDATE`/`DELETE` básicos já ficaram no capítulo 7 do Caso 02, então o capítulo 1 abaixo vira revisão rápida.)
 
@@ -177,6 +185,6 @@ Minha sugestão é um caso sobre **o que acontece dentro do banco quando várias
 | 10 | Funções e procedimentos | O SQLite não tem stored procedures: funções via `create_function` do sql.js; procedimentos simulados (`CALL x(...)` roda uma sequência de comandos definida no caso; o aluno lê e escreve `CREATE PROCEDURE ... BEGIN ... END` sem `IF`/`LOOP`) |
 | 11 | OLAP | Agregação por várias dimensões (mês × tipo × cidade), subtotais com `UNION ALL`/`GROUP BY` e cubo em múltipla escolha |
 
-**O que muda no motor:** missões que validam o **estado do banco** depois do comando (ex.: "a conta 7781-2 está bloqueada e nenhuma outra mudou"), reset do banco a cada tentativa, e um tipo de missão "linha do tempo" para concorrência. O SQLite no navegador dá conta de transações, gatilhos, visões, índices, `EXPLAIN QUERY PLAN` e funções de janela; usuários/`GRANT` e níveis de isolamento de verdade não existem nele, então essas partes viram simulação guiada ou múltipla escolha.
+**O que mudaria no motor (proposta):** missões que validam o **estado do banco** depois do comando (ex.: "a conta 7781-2 está bloqueada e nenhuma outra mudou"), reset do banco a cada tentativa, e um tipo de missão "linha do tempo" para concorrência. O SQLite no navegador dá conta de transações, gatilhos, visões, índices, `EXPLAIN QUERY PLAN` e funções de janela; usuários/`GRANT` e níveis de isolamento de verdade não existem nele, então essas partes viram simulação guiada ou múltipla escolha.
 
 **Alternativa** caso a disciplina tenha outro foco: um caso de **NoSQL** comparando a mesma investigação em documento/chave-valor. (Modelagem e normalização viraram o Caso 01.)

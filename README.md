@@ -6,7 +6,7 @@ Casos, na ordem de aprendizado (o jogo abre num menu para escolher):
 
 - **Caso 01: Operação Borracha** (24 missões). O Detran perdeu as multas de três carros clonados. Modelo ER, chaves, `CREATE TABLE`/`ALTER TABLE` num laboratório e normalização.
 - **Caso 02: Sexta-feira 13 no Banco XCorp** (36 missões). Do `SELECT *` até `JOIN`, subconsultas e `EXCEPT`; no fim, reconhecer o que `INSERT`, `UPDATE` e `DELETE` mudaram.
-- **Caso 03: Pix em Dobro** (em produção, BD2). Transações, concorrência, restrições, triggers, views, índices, funções de janela, consultas recursivas, procedimentos e OLAP.
+- **Caso 03: Pix em Dobro** (33 missões, BD2). Uma fintech paga o mesmo saldo duas vezes. Transações, concorrência e isolamento, restrições, triggers, views e `GRANT`, índices, funções de janela, consultas recursivas, funções e procedimentos, OLAP.
 - **Caso 04: Operação Aspas** (18 missões), o fechamento. Injeção de SQL: perícia nos logs, o ataque reproduzido num laboratório isolado e a defesa (consulta parametrizada, hash de senha, menor privilégio).
 
 ## Como jogar

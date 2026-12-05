@@ -99,6 +99,127 @@ window.SQLGAME_GUIA = {
     SELECT id, saldo FROM backup_clientes
     EXCEPT
     SELECT id, saldo FROM clientes;   -- o que mudou desde o backup`,
+  'Transações': `Transação: vários comandos que valem como UM só (tudo ou nada).
+
+    BEGIN;
+      UPDATE contas SET saldo = saldo - 200 WHERE id = 12;
+      UPDATE contas SET saldo = saldo + 200 WHERE id = 13;
+    COMMIT;      -- confirma tudo        (ROLLBACK desfaz tudo)
+
+  ACID: Atomicidade (tudo ou nada), Consistência (regras respeitadas),
+  Isolamento (uma não atrapalha a outra), Durabilidade (confirmou, ficou).`,
+  'Concorrência': `Quando duas transações mexem nos mesmos dados ao mesmo tempo:
+    atualização perdida  uma gravação apaga a outra sem saber
+    leitura suja         ler o que outra transação ainda não confirmou
+    leitura não repetível  ler a mesma linha duas vezes e ver valores diferentes
+    leitura fantasma     repetir a consulta e aparecerem linhas novas`,
+  'UPDATE atômico': `Não leia, calcule no programa e grave o número pronto.
+  Deixe o banco calcular e conferir NO MESMO COMANDO:
+
+    UPDATE contas SET saldo = saldo - 800
+    WHERE id = 33 AND saldo >= 800;
+
+  Se mudou 1 linha, pode enviar o Pix. Se mudou 0, não havia saldo.`,
+  'Isolamento': `Níveis de isolamento (do mais fraco ao mais forte):
+    READ UNCOMMITTED  permite leitura suja
+    READ COMMITTED    só lê o confirmado (padrão do PostgreSQL)
+    REPEATABLE READ   a mesma linha não muda durante a transação (padrão do MySQL)
+    SERIALIZABLE      como se as transações rodassem uma de cada vez
+
+    SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;   -- PostgreSQL/MySQL`,
+  'Restrições': `Regras que o PRÓPRIO BANCO garante, mesmo se o programa errar:
+    PRIMARY KEY  identifica a linha (não repete, não é vazia)
+    UNIQUE       não repete
+    NOT NULL     não fica vazio
+    CHECK (...)  condição que toda linha precisa cumprir
+    REFERENCES   a chave estrangeira aponta para algo que existe
+
+    saldo REAL NOT NULL CHECK (saldo >= 0)`,
+  'Triggers': `Trigger: comandos que o banco roda sozinho quando algo acontece.
+
+    CREATE TRIGGER nome AFTER UPDATE OF saldo ON contas
+    BEGIN
+      INSERT INTO auditoria_saldo (conta_id, antes, depois)
+      VALUES (OLD.id, OLD.saldo, NEW.saldo);
+    END;
+
+  OLD = linha antes; NEW = linha depois. BEFORE pode barrar com
+  SELECT RAISE(ABORT, 'mensagem'), geralmente com WHEN condição.`,
+  'Views': `View: uma consulta guardada com nome, usada como se fosse tabela.
+
+    CREATE VIEW vw_pix_suspeitos AS
+      SELECT id, conta_origem, valor FROM pix WHERE canal = 'api';
+
+    SELECT * FROM vw_pix_suspeitos;
+    DROP VIEW vw_pix_suspeitos;
+
+  Serve para esconder colunas (LGPD), simplificar consultas e dar permissão
+  só ao necessário.`,
+  'GRANT e REVOKE': `Permissões, em bancos com usuários (PostgreSQL, MySQL, Oracle):
+
+    GRANT SELECT ON vw_pix_suspeitos TO juiza;
+    GRANT SELECT, INSERT ON pix TO app_pagamentos;
+    REVOKE INSERT ON pix FROM app_pagamentos;
+
+  Menor privilégio: cada usuário só com o que precisa.`,
+  'Índices': `Índice: estrutura auxiliar para achar linhas sem ler a tabela inteira.
+
+    CREATE INDEX idx_pix_destino ON pix (conta_destino);
+    EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino = 50;
+      SCAN pix                    → lê tudo
+      SEARCH pix USING INDEX ...  → vai direto
+
+  Acelera leitura, atrasa INSERT/UPDATE/DELETE e ocupa espaço.`,
+  'Funções de janela': `Calculam algo olhando outras linhas, SEM juntar linhas como o GROUP BY.
+
+    LAG(col) OVER (PARTITION BY conta ORDER BY momento)   valor da linha anterior
+    LEAD(col) OVER (...)                                  da próxima
+    ROW_NUMBER() / RANK() OVER (ORDER BY total DESC)      posição
+    SUM(valor) OVER (ORDER BY momento)                    soma acumulada
+
+  Para filtrar pelo resultado, use uma subconsulta ou WITH.`,
+  'Consulta recursiva': `WITH RECURSIVE: uma consulta que usa o próprio resultado, passo a passo.
+
+    WITH RECURSIVE cadeia(conta, nivel) AS (
+      SELECT 50, 0                                -- começo
+      UNION
+      SELECT r.para_conta, c.nivel + 1            -- próximo passo
+      FROM repasses r JOIN cadeia c ON r.de_conta = c.conta
+    )
+    SELECT * FROM cadeia;
+
+  Para quando não se sabe quantos JOINs seriam precisos (hierarquias, redes).`,
+  'Funções': `Função: recebe valores e devolve UM valor. Usada dentro de consultas.
+
+    SELECT titular, mascarar_cpf(cpf) FROM contas;
+
+  Prontas: UPPER, LENGTH, ROUND, COALESCE... Criadas pelo usuário:
+    PostgreSQL: CREATE FUNCTION ... RETURNS ... AS $$ ... $$
+    (neste jogo, mascarar_cpf já vem pronta)`,
+  'Procedimentos': `Procedimento (stored procedure): sequência de comandos guardada no banco,
+  chamada com CALL. Pode alterar dados.
+
+    CREATE PROCEDURE bloquear_conta(p_conta INTEGER)
+    BEGIN
+      UPDATE contas SET status = 'bloqueada' WHERE id = p_conta;
+      INSERT INTO bloqueios (conta_id, motivo) VALUES (p_conta, 'golpe');
+    END;
+
+    CALL bloquear_conta(60);
+
+  PROCEDIMENTOS lista os existentes. (Simulado: o SQLite não tem; aqui não
+  há IF nem LOOP, e a chamada é tudo-ou-nada.)`,
+  'OLAP': `OLAP: olhar um número (fato) cortado por várias dimensões.
+
+    SELECT mes, canal, SUM(valor) FROM perdas GROUP BY mes, canal;
+
+  Tabela cruzada (pivot):
+    SELECT mes,
+      SUM(CASE WHEN canal = 'app' THEN valor ELSE 0 END) AS app,
+      SUM(CASE WHEN canal = 'api' THEN valor ELSE 0 END) AS api
+    FROM perdas GROUP BY mes;
+
+  Em outros bancos: GROUP BY ROLLUP (...) e CUBE (...) geram subtotais.`,
   'SELECT *': `SELECT escolhe O QUE mostrar. FROM diz DE ONDE.
   O asterisco (*) significa "todas as colunas".
 

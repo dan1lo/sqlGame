@@ -18,34 +18,159 @@
     }
     const first = clean.split(/\s+/)[0].toUpperCase();
     if (first === 'SELECT' || first === 'WITH') return null;
-    if (['INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE', 'REPLACE', 'TRUNCATE'].includes(first)) {
+    if (['INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE', 'REPLACE', 'TRUNCATE',
+      'BEGIN', 'COMMIT', 'ROLLBACK', 'END', 'SAVEPOINT', 'RELEASE', 'CALL'].includes(first)) {
       return `ACESSO NEGADO: "${first}" alteraria as provas. A perícia tem acesso SOMENTE LEITURA.\nUse SELECT para consultar.`;
     }
     return null; // deixa o SQLite reclamar com erro de sintaxe
   }
 
   // No laboratório (cópia do banco) pode tudo, mas um comando por vez.
+  // Exceção: CREATE TRIGGER e CREATE PROCEDURE têm vários comandos entre BEGIN e END.
+  const COM_CORPO = /^\s*create\s+(?:temp(?:orary)?\s+)?(?:trigger|(?:or\s+replace\s+)?procedure)\b/i;
   function checkLab(sql) {
     const clean = stripComments(sql).trim().replace(/;\s*$/, '');
     if (!clean) return 'vazio';
-    if (/;\s*\S/.test(clean)) return 'Um comando por vez, agente. Tire o segundo comando depois do ";".';
+    if (!COM_CORPO.test(clean) && /;\s*\S/.test(semAspas(clean))) {
+      return 'Um comando por vez, agente. Tire o segundo comando depois do ";".';
+    }
     if (/^(attach|detach|pragma|vacuum)\b/i.test(clean)) return 'Esse comando não está disponível no laboratório.';
     return null;
   }
 
+  // troca o conteúdo de 'textos' por espaços, para procurar ; fora de aspas
+  function semAspas(sql) { return sql.replace(/'(?:[^']|'')*'/g, (m) => ' '.repeat(m.length)); }
+
+  // separa comandos por ; fora de aspas
+  function splitStatements(sql) {
+    const out = [];
+    let atual = '';
+    const re = /'(?:[^']|'')*'|;|[^';]+|'/g;
+    let m;
+    while ((m = re.exec(sql))) {
+      if (m[0] === ';') { if (atual.trim()) out.push(atual.trim()); atual = ''; } else atual += m[0];
+    }
+    if (atual.trim()) out.push(atual.trim());
+    return out;
+  }
+
+  // ---------- procedimentos (simulados: o SQLite não tem stored procedures) ----------
+  // CREATE PROCEDURE nome(p1 TIPO, p2 TIPO) BEGIN comando; comando; END
+  // Sem IF/LOOP: o corpo é uma sequência de comandos, rodada tudo-ou-nada.
+  function parseProcedure(sql) {
+    const m = stripComments(sql).trim().replace(/;\s*$/, '')
+      .match(/^create\s+(?:or\s+replace\s+)?procedure\s+(\w+)\s*\(([^)]*)\)\s*(?:as\s+)?begin\b([\s\S]*)\bend$/i);
+    if (!m) {
+      return { erro: 'Formato do procedimento:\n  CREATE PROCEDURE nome(parametro TIPO, ...) BEGIN comando; comando; END' };
+    }
+    const params = m[2].split(',').map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
+    const corpo = splitStatements(m[3]);
+    if (!corpo.length) return { erro: 'O procedimento está vazio: coloque comandos entre BEGIN e END.' };
+    if (corpo.some((c) => /^(if|while|loop|declare|for)\b/i.test(c))) {
+      return { erro: 'No jogo, procedimentos são só uma sequência de comandos SQL (sem IF, LOOP ou DECLARE).' };
+    }
+    return { nome: m[1].toLowerCase(), params, corpo, texto: sql.trim() };
+  }
+
+  function parseArgs(txt) {
+    const args = [];
+    const re = /\s*('(?:[^']|'')*'|-?\d+(?:\.\d+)?|null)\s*(?:,|$)/gi;
+    let m, pos = 0;
+    if (!txt.trim()) return args;
+    while (pos < txt.length && (m = re.exec(txt)) && m.index === pos) {
+      const v = m[1];
+      if (/^null$/i.test(v)) args.push(null);
+      else if (v[0] === "'") args.push(v.slice(1, -1).replace(/''/g, "'"));
+      else args.push(Number(v));
+      pos = re.lastIndex;
+      if (m[0] === '' ) break;
+    }
+    return pos >= txt.length ? args : null;
+  }
+
+  // troca os nomes dos parâmetros por :nome (fora de aspas) para o banco ligar os valores
+  function bindParams(stmt, params, args) {
+    const bind = {};
+    const nomes = params.map((p) => p.toLowerCase());
+    const sql = stmt.replace(/'(?:[^']|'')*'|[A-Za-z_]\w*/g, (tok) => {
+      const i = nomes.indexOf(tok.toLowerCase());
+      if (tok[0] === "'" || i < 0) return tok;
+      bind[':' + nomes[i]] = args[i];
+      return ':' + nomes[i];
+    });
+    return { sql, bind };
+  }
+
+  function runCall(sql, exec, mudadas, procs) {
+    const m = stripComments(sql).trim().replace(/;\s*$/, '').match(/^call\s+(\w+)\s*\(([\s\S]*)\)$/i);
+    if (!m) return { erro: 'Formato: CALL nome_do_procedimento(valor, valor)' };
+    const proc = procs && procs[m[1].toLowerCase()];
+    if (!proc) return { erro: `O procedimento "${m[1]}" não existe. Digite PROCEDIMENTOS para ver os que existem.` };
+    const args = parseArgs(m[2]);
+    if (!args) return { erro: "Não entendi os valores do CALL. Use números ou 'textos' separados por vírgula." };
+    if (args.length !== proc.params.length) {
+      return { erro: `${proc.nome} espera ${proc.params.length} valor(es): (${proc.params.join(', ')}). Você passou ${args.length}.` };
+    }
+    let linhas = 0;
+    exec('SAVEPOINT chamada');
+    try {
+      for (const c of proc.corpo) {
+        const b = bindParams(c, proc.params, args);
+        exec(b.sql, b.bind);
+        linhas += mudadas();
+      }
+    } catch (err) {
+      exec('ROLLBACK TO chamada');
+      exec('RELEASE chamada');
+      return { erro: `Erro dentro do procedimento ${proc.nome} (nada foi alterado): ${String(err.message || err)}` };
+    }
+    exec('RELEASE chamada');
+    return { erro: null, linhas, proc };
+  }
+
   // Roda um comando no laboratório e diz o que aconteceu.
-  // exec(sql) -> resultado do sql.js; mudadas() -> linhas alteradas pelo último comando.
-  function runLab(sql, exec, mudadas) {
-    const tipo = stripComments(sql).trim().split(/\s+/)[0].toUpperCase();
+  // exec(sql, params) -> resultado do sql.js; mudadas() -> linhas alteradas pelo último comando;
+  // procs: { nome: procedimento } (os criados pelo aluno entram aqui).
+  function runLab(sql, exec, mudadas, procs) {
+    const tipo = stripComments(sql).trim().split(/[\s(]+/)[0].toUpperCase();
+    const vazio = { columns: [], values: [] };
+    const base = { res: vazio, erro: null, tipo, dml: false, ddl: false, linhas: 0, msg: null };
+    if (COM_CORPO.test(sql) && /procedure/i.test(sql.split(/\(/)[0])) {
+      const p = parseProcedure(sql);
+      if (p.erro) return Object.assign(base, { erro: p.erro, traduzido: true });
+      if (procs) procs[p.nome] = p;
+      return Object.assign(base, { ddl: true, msg: `Procedimento ${p.nome}(${p.params.join(', ')}) criado, com ${p.corpo.length} comando(s). Use CALL ${p.nome}(...).` });
+    }
+    if (tipo === 'DROP' && /^\s*drop\s+procedure\s+(\w+)/i.test(sql)) {
+      const nome = sql.match(/procedure\s+(\w+)/i)[1].toLowerCase();
+      if (!procs || !procs[nome]) return Object.assign(base, { erro: `O procedimento "${nome}" não existe.`, traduzido: true });
+      delete procs[nome];
+      return Object.assign(base, { ddl: true, msg: `Procedimento ${nome} apagado.` });
+    }
+    if (tipo === 'CALL') {
+      const r = runCall(sql, exec, mudadas, procs);
+      if (r.erro) return Object.assign(base, { erro: r.erro, traduzido: true });
+      return Object.assign(base, { dml: true, linhas: r.linhas, msg: `CALL ${r.proc.nome}: ${r.proc.corpo.length} comando(s) executado(s), ${r.linhas} linha(s) alterada(s).` });
+    }
     try {
       const r = exec(sql);
-      const res = r.length ? r[r.length - 1] : { columns: [], values: [] };
+      const res = r.length ? r[r.length - 1] : vazio;
       const dml = ['INSERT', 'UPDATE', 'DELETE', 'REPLACE'].includes(tipo);
       const ddl = ['CREATE', 'ALTER', 'DROP'].includes(tipo);
-      return { res, erro: null, tipo, dml, ddl, linhas: dml ? mudadas() : 0 };
+      const tx = { BEGIN: 'Transação aberta. Nada é definitivo até o COMMIT.', COMMIT: 'COMMIT: alterações confirmadas.',
+        END: 'COMMIT: alterações confirmadas.', ROLLBACK: 'ROLLBACK: alterações desfeitas.' };
+      const msg = tx[tipo] && !/^\s*rollback\s+to\b/i.test(sql) ? tx[tipo] : null;
+      return Object.assign(base, { res, dml, ddl, linhas: dml ? mudadas() : 0, msg });
     } catch (err) {
-      return { res: { columns: [], values: [] }, erro: String(err.message || err), tipo, dml: false, ddl: false, linhas: 0 };
+      return Object.assign(base, { erro: String(err.message || err) });
     }
+  }
+
+  // Há uma transação aberta? (o SQLite recusa BEGIN dentro de outra transação)
+  function emTransacao(exec) {
+    try { exec('BEGIN'); } catch (e) { return true; }
+    exec('ROLLBACK');
+    return false;
   }
 
   function normValue(v) {
@@ -172,6 +297,18 @@
     if ((m = msg.match(/duplicate column name: (\S+)/))) {
       return `A coluna "${m[1]}" já existe nessa tabela.`;
     }
+    if (/cannot start a transaction within a transaction/.test(msg)) {
+      return 'Já existe uma transação aberta. Termine com COMMIT (confirmar) ou ROLLBACK (desfazer).';
+    }
+    if (/cannot (commit|rollback) - no transaction is active/.test(msg)) {
+      return 'Não há transação aberta. Comece com BEGIN.';
+    }
+    if (/CHECK constraint failed/.test(msg)) {
+      return 'O banco recusou: uma restrição CHECK não foi respeitada (' + msg.split(': ').pop() + ').';
+    }
+    if (/FOREIGN KEY constraint failed/.test(msg)) {
+      return 'O banco recusou: a chave estrangeira aponta para algo que não existe.';
+    }
     if (/cannot drop/.test(msg)) {
       return 'Não deu para remover essa coluna. Confira o nome com ESTRUTURA <tabela>.';
     }
@@ -257,7 +394,7 @@
     }
   }
 
-  const api = { checkLab, runLab, buildForm, runForm, checkReadOnly, compareResults, findTrap, translateError, formatTable, tokenize, normValue };
+  const api = { checkLab, runLab, emTransacao, parseProcedure, splitStatements, parseArgs, buildForm, runForm, checkReadOnly, compareResults, findTrap, translateError, formatTable, tokenize, normValue };
   root.SQLGAME_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

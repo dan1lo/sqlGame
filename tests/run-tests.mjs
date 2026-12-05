@@ -28,21 +28,40 @@ function abrir(id) {
   const caso = window.SQLGAME_CASOS[id];
   const db = new SQL.Database();
   db.run(caso.seed);
+  registrar(caso, db);
   const run = (sql) => { const r = db.exec(sql); return r.length ? r[r.length - 1] : { columns: [], values: [] }; };
   const exec = (sql, params) => db.exec(sql, params || undefined);
   return { caso, db, run, exec };
 }
 
-// Laboratório: cópia do banco do caso, com o labSetup da missão.
-function labDe(db, m) {
+function registrar(caso, d) {
+  for (const [nome, fn] of Object.entries(caso.funcoes || {})) d.create_function(nome, fn);
+}
+
+// Laboratório: cópia do banco do caso, com o labSetup da missão (como no terminal).
+const abertos = [];
+const fecharLabs = () => { while (abertos.length) abertos.pop().close(); };
+function labDe(db, m, caso) {
+  fecharLabs(); // o sql.js em asm.js tem memória limitada: uma cópia por vez
   const lab = new SQL.Database(db.export());
+  abertos.push(lab);
+  registrar(caso, db);
+  registrar(caso, lab);
+  const procs = {};
+  (caso.procedimentos || []).forEach((t) => { const p = E.parseProcedure(t); procs[p.nome] = p; });
+  const hist = [];
   if (m.labSetup) lab.run(m.labSetup);
   const ultimo = (r) => (r.length ? r[r.length - 1] : { columns: [], values: [] });
+  const exec = (q, b) => lab.exec(q, b);
   const tenta = (sql) => {
-    const out = E.runLab(sql, (q) => lab.exec(q), () => lab.getRowsModified());
-    return m.verificar({ run: (q) => ultimo(lab.exec(q)), orig: (q) => ultimo(db.exec(q)), sql, res: out.res, erro: out.erro });
+    const out = E.runLab(sql, exec, () => lab.getRowsModified(), procs);
+    hist.push({ sql, tipo: out.tipo, erro: out.erro });
+    return m.verificar({ run: (q) => ultimo(lab.exec(q)), orig: (q) => ultimo(db.exec(q)), sql, res: out.res, erro: out.erro,
+      hist, emTransacao: E.emTransacao(exec), procs });
   };
-  return { lab, tenta };
+  // roda uma lista de comandos e devolve o veredito do último
+  const seq = (cmds) => { let v; for (const c of [].concat(cmds)) v = tenta(c); return v; };
+  return { lab, tenta, seq };
 }
 
 // ---------- verificações gerais, para todo caso ----------
@@ -59,9 +78,9 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
       check(m.aceitar({ res: out.res, erro: out.erro, entradas: m.exemplo }).ok, `${nome}: exemplo não é aceito (${out.erro || out.q.sql})`);
     } else if (m.lab) {
       check(m.exemplo && typeof m.verificar === 'function', `${nome}: laboratório sem exemplo/verificar`);
-      const { tenta } = labDe(db, m);
+      const { tenta, seq } = labDe(db, m, caso);
       check(!tenta('SELECT 1').ok, `${nome}: aceita sem o aluno mudar nada`);
-      const v = tenta(m.exemplo);
+      const v = seq(m.exemplo);
       check(v.ok, `${nome}: exemplo não é aceito (${v.motivo})`);
       check(run('SELECT COUNT(*) FROM sqlite_master').values[0][0] > 0, `${nome}: banco original sumiu`);
     } else if (m.tipo === 'escolha') {
@@ -91,7 +110,7 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
     ['Consertando os telefones', ['CREATE TABLE telefones (pessoa_id INTEGER REFERENCES pessoas(id), telefone TEXT, PRIMARY KEY (pessoa_id, telefone))'], false], // sem NOT NULL
   ];
   for (const [titulo, cmds, esperado] of labs) {
-    const { tenta } = labDe(db, byTitle(titulo));
+    const { tenta } = labDe(db, byTitle(titulo), caso);
     let v;
     for (const c of cmds) v = tenta(c);
     check(v.ok === esperado, `caso 01 lab "${titulo}": ${cmds.join(' ; ')} -> ${v.ok}, esperado ${esperado}`);
@@ -111,11 +130,70 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
     ['Limpando o ruído', ['DELETE FROM acessos'], false],
   ];
   for (const [titulo, cmds, esperado] of labs) {
-    const { tenta } = labDe(db, byTitle(titulo));
+    const { tenta } = labDe(db, byTitle(titulo), caso);
     let v;
     for (const c of cmds) v = tenta(c);
     check(v.ok === esperado, `caso 02 lab "${titulo}": ${cmds.join(' ; ')} -> ${v.ok}, esperado ${esperado}`);
   }
+}
+
+// ---------- Caso 03 (CapivaraPay): laboratórios de BD2 ----------
+{
+  const { caso, db, run } = abrir('03');
+  const byTitle = (t) => caso.missoes.find((m) => m.titulo === t);
+  const labs = [
+    ['Transferência segura', ['UPDATE contas SET saldo = saldo - 200 WHERE id = 12', 'UPDATE contas SET saldo = saldo + 200 WHERE id = 13'], false], // sem transação
+    ['Transferência segura', ['BEGIN', 'UPDATE contas SET saldo = saldo - 200 WHERE id = 12', 'UPDATE contas SET saldo = saldo + 200 WHERE id = 13'], false], // sem COMMIT
+    ['Transferência segura', ['BEGIN TRANSACTION', 'UPDATE contas SET saldo = saldo + 200 WHERE id = 13', 'UPDATE contas SET saldo = saldo - 200 WHERE id = 12', 'END'], true],
+    ['Desfaça!', ['COMMIT'], false],
+    ['Desfaça!', ['SELECT * FROM contas', 'ROLLBACK'], true],
+    ['O débito à prova de dois toques', ['UPDATE contas SET saldo = saldo - 800 WHERE id = 33'], false],
+    ['O débito à prova de dois toques', ['UPDATE contas SET saldo = 0 WHERE id = 33'], false],
+    ['O débito à prova de dois toques', ['UPDATE contas SET saldo = saldo - 800 WHERE id = 33 AND saldo = 800'], false],
+    ['O débito à prova de dois toques', ['UPDATE contas SET saldo = saldo - 800 WHERE saldo - 800 >= 0 AND id = 33;'], true],
+    ['Limite por canal', ['CREATE TABLE limites_pix (canal TEXT PRIMARY KEY, valor_max REAL CHECK (valor_max > 0))'], false], // sem NOT NULL
+    ['Limite por canal', ['CREATE TABLE limites_pix (canal TEXT, valor_max REAL NOT NULL CHECK (valor_max > 0))'], false], // sem PK
+    ['Limite por canal', ['CREATE TABLE limites_pix (canal TEXT NOT NULL, valor_max REAL NOT NULL, PRIMARY KEY (canal), CHECK (valor_max > 0))'], true],
+    ['Auditoria automática', ["CREATE TRIGGER t AFTER UPDATE OF saldo ON contas BEGIN INSERT INTO auditoria_saldo (conta_id, antes, depois, quando) VALUES (NEW.id, NEW.saldo, NEW.saldo, datetime('now')); END"], false],
+    ['O porteiro', ["CREATE TRIGGER t BEFORE UPDATE OF saldo ON contas BEGIN SELECT RAISE(ABORT, 'nao'); END"], false], // barra tudo
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, valor, momento FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37"], false],
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, conta_destino, valor, momento FROM pix WHERE canal = 'api'"], false],
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT momento, valor, conta_destino, conta_origem, id FROM pix WHERE conta_origem >= 31 AND conta_origem <= 37 AND canal = 'api'"], true],
+    ['Plano de execução', ['CREATE INDEX i ON pix (conta_origem)'], false],
+    ['Plano de execução', ['CREATE INDEX i ON pix (conta_destino, momento)'], true],
+    ['O primeiro estorno', ["UPDATE pix SET status = 'estornado' WHERE id = 5003"], false],
+    ['O primeiro estorno', ['CALL estornar_pix(5003)', 'CALL estornar_pix(5003)'], false],
+    ['Seu procedimento', ["CREATE PROCEDURE bloquear_conta(p_conta INTEGER) BEGIN UPDATE contas SET status = 'bloqueada'; INSERT INTO bloqueios (conta_id, motivo) VALUES (p_conta, 'x'); END", 'CALL bloquear_conta(60)'], false],
+    ['Seu procedimento', ["CREATE PROCEDURE bloquear_conta(p_conta INTEGER) BEGIN UPDATE contas SET status = 'bloqueada' WHERE id = p_conta; END", 'CALL bloquear_conta(60)'], false],
+    ['Seu procedimento', ["create or replace procedure bloquear_conta(p_conta int) as begin insert into bloqueios (conta_id, motivo) values (p_conta, 'golpe; Pix'); update contas set status = 'bloqueada' where id = p_conta; end;", 'call bloquear_conta(60);'], true],
+  ];
+  for (const [titulo, cmds, esperado] of labs) {
+    const { seq } = labDe(db, byTitle(titulo), caso);
+    const v = seq(cmds);
+    check(v.ok === esperado, `caso 03 lab "${titulo}": ${cmds.join(' ; ')} -> ${v.ok} (${v.motivo}), esperado ${esperado}`);
+  }
+  // procedimento com erro no meio não deixa nada pela metade
+  {
+    const { lab, tenta } = labDe(db, byTitle('Seu procedimento'), caso);
+    tenta("CREATE PROCEDURE p(x INTEGER) BEGIN UPDATE contas SET status = 'z' WHERE id = x; INSERT INTO tabela_que_nao_existe VALUES (1); END");
+    tenta('CALL p(5)');
+    check(lab.exec("SELECT COUNT(*) FROM contas WHERE status = 'z'")[0].values[0][0] === 0, 'caso 03: CALL com erro deixou alteração pela metade');
+  }
+  const sqls = [
+    ['Todos os pares', 'SELECT conta_origem, valor, momento FROM pix GROUP BY conta_origem, valor, momento HAVING COUNT(*) > 1', false],
+    ['Todos os pares', "WITH x AS (SELECT conta_origem, valor, momento, LAG(momento) OVER w AS ant, LAG(valor) OVER w AS vant FROM pix WINDOW w AS (PARTITION BY conta_origem ORDER BY momento, id)) SELECT momento, valor, conta_origem FROM x WHERE vant = valor AND strftime('%s', momento) - strftime('%s', ant) < 3", true],
+    ['A cadeia', 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION ALL SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT * FROM cadeia', false],
+    ['A tabela cruzada', "SELECT mes, SUM(CASE WHEN canal = 'api' THEN valor END) AS api, SUM(CASE WHEN canal = 'web' THEN valor END) AS web, SUM(CASE WHEN canal = 'app' THEN valor END) AS app FROM perdas GROUP BY mes", true],
+    ['HV', "SELECT nome FROM funcionarios WHERE cpf = (SELECT cpf FROM contas WHERE titular LIKE 'HV%')", true],
+  ];
+  for (const [titulo, sql, esperado] of sqls) {
+    const m = byTitle(titulo);
+    const got = E.compareResults(run(sql), run(m.resposta), m, sql).ok;
+    check(got === esperado, `caso 03 "${titulo}": ${sql} -> ${got}, esperado ${esperado}`);
+  }
+  check(run('SELECT SUM(valor) FROM perdas WHERE canal = \'api\'').values[0][0] === 39600, 'caso 03: prejuízo pela API deveria ser 39600');
+  check(run(byTitle('Todos os pares').resposta).values.length === 14, 'caso 03: deveriam ser 14 pares');
+  check(run(byTitle('Quantos pares?').resposta).values.length === 8, 'caso 03: GROUP BY deveria achar 8 pares');
 }
 
 // ---------- Caso 02 (XCorp): alternativas ----------
@@ -201,6 +279,8 @@ check(E.checkReadOnly('select * from clientes; delete from clientes') !== null, 
 check(E.checkReadOnly('SELECT 1;') === null, 'SELECT simples deveria passar');
 check(E.checkLab('CREATE TABLE x (id INTEGER)') === null, 'laboratório deveria aceitar CREATE');
 check(E.checkLab('DELETE FROM a; DROP TABLE b') !== null, 'laboratório: dois comandos deveriam ser bloqueados');
+check(E.checkLab("CREATE TRIGGER t AFTER INSERT ON a BEGIN INSERT INTO b VALUES (1); END") === null, 'laboratório deveria aceitar trigger com ; no corpo');
+check(E.checkReadOnly('BEGIN') !== null && E.checkReadOnly('CALL x(1)') !== null, 'BEGIN e CALL deveriam ser bloqueados fora do laboratório');
 
 console.log(`${total} verificações em ${Object.keys(window.SQLGAME_CASOS).length} casos.`);
 if (fail) { console.log(`${fail} falha(s).`); process.exit(1); }

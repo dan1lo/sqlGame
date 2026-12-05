@@ -30,6 +30,9 @@
   let db = null;         // banco do caso aberto
   let lab = null;        // cópia do banco para missões de laboratório
   let labDe = -1;        // índice da missão dona da cópia
+  let labHist = [];      // comandos rodados no laboratório nesta missão
+  let casoProcs = {};    // procedimentos que já vêm com o caso
+  let labProcs = {};     // procedimentos do laboratório (os do caso + os criados pelo aluno)
   let caso = null;       // objeto do caso aberto
   let gabaritos = [];
   let save = null;       // { nome, caso, casos: { '01': estado, ... } }
@@ -160,12 +163,33 @@
     lab = null;
     labDe = -1;
   }
+  // Funções definidas pelo caso (ex.: mascarar_cpf). O export() do sql.js reabre o
+  // banco e esquece as funções, então elas são registradas de novo a cada cópia.
+  function registrarFuncoes(d) {
+    for (const [nome, fn] of Object.entries(caso.funcoes || {})) d.create_function(nome, fn);
+  }
   function abrirLab() {
     fecharLab();
     const m = missaoAtual();
     lab = new SQL.Database(db.export());
+    registrarFuncoes(db);
+    registrarFuncoes(lab);
+    labProcs = Object.assign({}, casoProcs);
+    labHist = [];
     if (m.labSetup) lab.run(m.labSetup);
     labDe = st().missao;
+  }
+  function cmdProcedimentos() {
+    if (precisaCaso()) return;
+    const procs = lab ? labProcs : casoProcs;
+    const lista = Object.values(procs);
+    if (!lista.length) { print('Este banco não tem procedimentos.', 'dim'); return; }
+    print('PROCEDIMENTOS', 'titulo');
+    for (const p of lista) {
+      print(`  ${p.nome}(${p.params.join(', ')})`, 'tarefa');
+      p.corpo.forEach((c) => print('      ' + c + ';', 'ascii'));
+    }
+    print(lab ? 'Para executar: CALL nome(valores)   (só no laboratório)' : 'Procedimentos só podem ser chamados (CALL) nas missões de laboratório.', 'dim');
   }
   function cmdResetar() {
     const m = missaoAtual();
@@ -200,9 +224,13 @@
       return;
     }
     fecharLab();
+    if (db) db.close(); // o sql.js em asm.js tem memória limitada
     caso = CASOS[id];
     db = new SQL.Database();
     db.run(caso.seed);
+    registrarFuncoes(db);
+    casoProcs = {};
+    (caso.procedimentos || []).forEach((t) => { const p = E.parseProcedure(t); casoProcs[p.nome] = p; });
     gabaritos = caso.missoes.map((m) => (m.resposta ? rodar(m.resposta) : null));
     const novo = !save.casos[id];
     if (novo) save.casos[id] = novoEstado();
@@ -380,13 +408,15 @@
   FORM                preenche o formulário do site (missões de laboratório)
   A / B / C / D       responde missões de múltipla escolha
   RESETAR             volta a cópia do laboratório ao original
+  PROCEDIMENTOS       lista os procedimentos do banco (CALL só no laboratório)
   TECLADO             liga/desliga os blocos de SQL clicáveis
   MUSICA              liga/desliga a trilha sonora (F8)
   LIMPAR              limpa a tela
   REINICIAR           apaga o progresso do caso aberto
 
   Qualquer coisa que comece com SELECT é enviada ao banco.
-  No LABORATÓRIO também valem CREATE, ALTER, DROP, INSERT, UPDATE e DELETE.
+  No LABORATÓRIO também valem CREATE, ALTER, DROP, INSERT, UPDATE, DELETE,
+  BEGIN / COMMIT / ROLLBACK e CALL.
   Setas ↑ e ↓ trazem de volta comandos anteriores.`;
 
   function precisaCaso() {
@@ -397,8 +427,8 @@
 
   function cmdTabelas() {
     if (precisaCaso()) return;
-    const t = rodar("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name");
-    const linhas = t.values.map(([n]) => [n, rodar(`SELECT COUNT(*) FROM "${n}"`).values[0][0]]);
+    const t = rodar("SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') ORDER BY type, name");
+    const linhas = t.values.map(([n, tipo]) => [n + (tipo === 'view' ? ' (view)' : ''), rodar(`SELECT COUNT(*) FROM "${n}"`).values[0][0]]);
     print(E.formatTable(['tabela', 'linhas'], linhas), 'table');
     print('Use ESTRUTURA <tabela> para ver as colunas.', 'dim');
   }
@@ -500,23 +530,30 @@
     if (!m) { print('-', 'pista'); return; }
     if (m.tipo === 'form') print('FORM → ' + m.form.campos.map((c) => m.exemplo[c]).join('  →  '), 'pista');
     else if (m.tipo === 'escolha') print('Resposta: ' + m.correta, 'pista');
-    else if (m.lab) print(m.exemplo, 'pista');
+    else if (m.lab) print([].concat(m.exemplo).join('\n   →  '), 'pista');
     else print(m.resposta, 'pista');
   }
 
   function executarLab(sql, m) {
     const bloqueio = E.checkLab(sql);
     if (bloqueio) { if (bloqueio !== 'vazio') print(bloqueio, 'erro'); return; }
-    const out = E.runLab(sql, (q) => lab.exec(q), () => lab.getRowsModified());
-    if (out.erro) print(E.translateError(out.erro), 'erro');
+    const exec = (q, b) => lab.exec(q, b);
+    const out = E.runLab(sql, exec, () => lab.getRowsModified(), labProcs);
+    labHist.push({ sql, tipo: out.tipo, erro: out.erro });
+    if (out.erro) print(out.traduzido ? out.erro : E.translateError(out.erro), 'erro');
+    else if (out.msg) print(out.msg, 'ok');
     else if (out.res.columns.length) print(E.formatTable(out.res.columns, out.res.values), 'table');
     else if (out.dml) print(`(${out.linhas} linha${out.linhas === 1 ? '' : 's'} alterada${out.linhas === 1 ? '' : 's'} na cópia)`, 'dim');
     else if (out.ddl) print('(estrutura alterada na cópia · ESTRUTURA <tabela> para conferir)', 'dim');
     else print('(nenhuma linha encontrada)', 'dim');
-    const v = m.verificar({ run: (q) => ultimo(lab.exec(q)), orig: rodarOriginal, sql, res: out.res, erro: out.erro });
+    const v = m.verificar({
+      run: (q) => ultimo(lab.exec(q)), orig: rodarOriginal, sql, res: out.res, erro: out.erro,
+      hist: labHist, emTransacao: E.emTransacao(exec), procs: labProcs,
+    });
     if (v.ok) { concluirMissao(); return; }
+    if (v.silencioso) { if (v.motivo) print(v.motivo, 'dim'); return; }
     // SELECT no laboratório é exploração: só reclama quando o aluno mudou algo.
-    if (!out.erro && (out.dml || out.ddl)) registrarFalha(v.motivo);
+    if (!out.erro && (out.dml || out.ddl || /^(COMMIT|END|ROLLBACK)$/.test(out.tipo))) registrarFalha(v.motivo);
   }
 
   function executarSQL(sql) {
@@ -582,6 +619,7 @@
       case 'FORM': case 'FORMULARIO': if (!precisaCaso()) abrirForm(); break;
       case 'RESPONDER': responder(arg); break;
       case 'RESETAR': case 'RESET': cmdResetar(); break;
+      case 'PROCEDIMENTOS': case 'PROCS': cmdProcedimentos(); break;
       case 'LIMPAR': case 'CLS': case 'CLEAR': $screen.innerHTML = ''; break;
       case 'TECLADO': alternarTeclado(); break;
       case 'REINICIAR': cmdReiniciar(arg); break;
@@ -592,14 +630,14 @@
         if (PROFESSOR) cmdGabarito(); else print('Boa tentativa, agente. Use DICA.', 'erro');
         break;
       default:
-        if (/^(select|with|insert|update|delete|drop|alter|create)\b/i.test(raw)) executarSQL(raw);
+        if (/^(select|with|insert|update|delete|drop|alter|create|replace|begin|commit|rollback|end|savepoint|release|call|explain)\b/i.test(raw)) executarSQL(raw);
         else print(`Comando não reconhecido: "${palavra}". Digite AJUDA. Consultas começam com SELECT.`, 'erro');
     }
     atualizarStatus();
   }
 
   // ---------- teclado de blocos ----------
-  const blocosDe = (m) => (m && (m.resposta || (m.lab && m.exemplo))) || null;
+  const blocosDe = (m) => (m && (m.resposta || (m.lab && [].concat(m.exemplo).join(' ')))) || null;
   const ISCAS = ['CREATE TABLE', 'TEXT', 'INTEGER', 'PRIMARY KEY', 'SELECT', 'FROM', 'WHERE', 'AND', 'OR', '*', ',', '=', 'ORDER BY', 'LIMIT', 'COUNT(*)', 'DISTINCT', 'GROUP BY', 'NULL', 'LIKE', 'IN', 'clientes', 'acessos', 'nome', 'data'];
 
   function montarTeclado() {
@@ -829,7 +867,7 @@ O progresso fica salvo neste navegador.`);
     Caso 01  modelo ER, DDL e normalização (BD1)
     Caso 02  consultas SELECT e INSERT/UPDATE/DELETE (BD1)
     Caso 03  transações, triggers, views, índices, recursivas,
-             procedimentos, OLAP (BD2, em produção)
+             procedimentos, OLAP (BD2)
     Caso 04  injeção de SQL e defesa (fechamento)
 
 • As missões são validadas pelo RESULTADO da consulta, não pelo texto.
