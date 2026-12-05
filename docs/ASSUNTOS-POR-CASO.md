@@ -5,6 +5,9 @@ nesta ordem, que segue a ordem de aprendizado: primeiro como um banco é
 projetado e construído, depois como consultar e modificar os dados, depois os
 recursos de BD2 e, por fim, segurança.
 
+**Endereço do jogo:** https://dan1lo.github.io/sqlGame/
+(modo professor: https://dan1lo.github.io/sqlGame/?professor)
+
 Roda no navegador, sem instalação e sem servidor (SQLite dentro da página).
 As respostas em SQL são corrigidas pelo **resultado** da consulta, não pelo
 texto, então qualquer forma correta de escrever é aceita.
@@ -16,18 +19,23 @@ texto, então qualquer forma correta de escrever é aceita.
 | 03 | Pix em Dobro (CapivaraPay) | BD2 | transações, triggers, views, recursivas, procedimentos, OLAP | 33 | pronto |
 | 04 | Operação Aspas (Loja Mandacaru) | Segurança | injeção de SQL e defesa | 18 | pronto |
 
+Sugestão de uso: Casos 01 e 02 ao longo de BD1 (01 no começo, junto com
+modelagem; 02 quando entrar SQL), Caso 03 em BD2 e Caso 04 no fim de BD1 ou
+BD2, ou numa disciplina de segurança/desenvolvimento web. O Caso 03 supõe que
+a turma já sabe `SELECT` com `JOIN`, `GROUP BY` e subconsulta.
+
 Tipos de missão:
 
 - **SQL:** o aluno escreve uma consulta. O banco do caso é só leitura.
 - **Múltipla escolha (A–D):** para conceitos e para *reconhecer* comandos sem executá-los. Errar custa pontos, e o jogo explica por que cada alternativa está certa ou errada.
-- **Laboratório:** o aluno trabalha numa cópia do banco, onde pode criar, alterar e modificar. `RESETAR` volta a cópia ao original.
+- **Laboratório:** o aluno trabalha numa cópia do banco, onde pode criar, alterar e modificar (no Caso 03, também abrir transações com `BEGIN`/`COMMIT`/`ROLLBACK`, criar triggers, views, índices e procedimentos). `RESETAR` volta a cópia ao original. O jogo confere o **estado** da cópia (e, em alguns casos, testa o que o aluno criou), não o texto do comando.
 - **Formulário (só no Caso 04):** o aluno digita num formulário de login ou busca e vê o SQL que o sistema monta com o que ele digitou.
 
 ---
 
 ## Caso 01: Operação Borracha (BD1: Modelo ER, DDL e normalização)
 
-**História.** Três carros clonados pararam de receber multas no Detran. Alguém
+**História.** As multas de três carros sumiram do Detran. Alguém
 mexeu na estrutura do banco. O aluno aprende como um banco é projetado e
 construído e, com isso, descobre o que foi alterado e por quem.
 
@@ -111,6 +119,24 @@ lembra que invadir sistema alheio é crime (Lei 12.737/2012).
 
 ## Uso em sala
 
-- Cada caso leva de 1h30 a 3h, dependendo da turma. O progresso fica salvo no navegador.
-- Comandos úteis: `DICA` (até 3 por missão, cada uma custa pontos), `GUIA` (explicação do comando da missão), `TABELAS` e `ESTRUTURA <tabela>`.
+- Os Casos 01, 02 e 04 levam de 1h30 a 3h cada, dependendo da turma; o Caso 03 é o mais longo (de 3h a 5h, dá para dividir por capítulos). O progresso fica salvo no navegador de cada aluno.
+- Comandos úteis: `DICA` (até 3 por missão, cada uma custa pontos), `GUIA` (explicação do comando da missão), `TABELAS` (ou `SHOW TABLES`), `ESTRUTURA <tabela>` (ou `DESCRIBE <tabela>`; mostra PK, FK, UNIQUE) e, no Caso 03, `PROCEDIMENTOS`. No laboratório, `ALTER TABLE t ADD (col tipo)` (forma do Oracle) também é aceito, com um aviso mostrando a forma padrão `ADD COLUMN`.
 - **Modo professor:** abra o jogo com `?professor` no fim do endereço. Aparecem `GABARITO` (mostra a resposta) e `IR <n>` (pula para a missão n), úteis para demonstrar em aula.
+
+## Acompanhar a turma
+
+1. Passe o link com o código da turma: `https://dan1lo.github.io/sqlGame/?turma=BD1-2027` (ou peça para cada estudante digitar `TURMA BD1-2027` no jogo).
+2. Quando quiser ver o andamento, cada estudante digita `EXPORTAR` e envia o código que aparece (já vai copiado). Dá para recolher por formulário, e-mail ou chat.
+3. Abra o **painel do professor**: https://dan1lo.github.io/sqlGame/professor.html. Cole os códigos (pode colar a planilha inteira de respostas de um formulário; o painel acha os códigos no meio do texto) ou abra um arquivo `.txt`/`.csv`.
+4. O painel mostra, por aluno e por caso, missão atual, pontos e se resolveu; mostra **onde a turma trava** (missões com mais erros e dicas) e baixa um **CSV** para a planilha de notas. Nada sai do navegador do professor.
+
+O código tem um verificador simples que acusa edição acidental (aparece ⚠), mas não é proteção contra fraude.
+
+## Certificado e modo desafio
+
+- Ao resolver um caso, `CERTIFICADO` abre um certificado com nome, turma, assuntos, pontuação e um código de verificação; dá para imprimir ou salvar em PDF.
+- `DESAFIO` rejoga um caso já resolvido sem `DICA` nem `GUIA`, contra o relógio; cada erro custa 10 pontos. O recorde fica salvo e vai junto no código de progresso. Bom para revisão antes de prova.
+
+## Versão em inglês
+
+O jogo tem versão em inglês (botão `[ English ]` na tela inicial, ou `?lang=en` no endereço). Os nomes de tabelas, colunas e os dados dos bancos continuam em português.

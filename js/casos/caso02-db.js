@@ -241,5 +241,5 @@ INSERT INTO log_sql VALUES
  (26,'2026-11-13','03:40','rsantos','UPDATE clientes SET saldo = saldo + 48550 WHERE conta = ''7781-2''','OK'),
  (27,'2026-11-13','03:40','rsantos','UPDATE clientes SET saldo = saldo + 18900 WHERE conta = ''4410-9''','OK'),
  (28,'2026-11-13','03:41','rsantos','DELETE FROM acessos','NEGADO'),
- (29,'2026-11-13','08:31','dfarias','DELETE FROM acessos WHERE usuario = ''rsantos''','NEGADO');
+ (29,'2026-11-13','08:31','dfarias','DELETE FROM acessos WHERE usuario IN (''rsantos'', ''dfarias'')','NEGADO');
 ` });

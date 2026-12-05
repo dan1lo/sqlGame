@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DRCC-DOS · Painel do professor</title>
+  <link rel="stylesheet" href="css/professor.css">
+</head>
+<body>
+  <main>
+    <h1>DRCC-DOS · PAINEL DO PROFESSOR</h1>
+    <p class="dim">Cole abaixo os códigos de progresso que os alunos geraram com o comando
+      <b>EXPORTAR</b> (um ou vários, em qualquer formato: o painel acha os códigos no meio do texto,
+      então dá para colar direto a planilha de respostas de um formulário). Nada sai deste navegador.</p>
+    <textarea id="entrada" spellcheck="false" placeholder="DRCC1.eyJ2Ijox..."></textarea>
+    <div class="acoes">
+      <button id="btn-ler">[ LER CÓDIGOS ]</button>
+      <label>[ ABRIR ARQUIVO <input type="file" id="arquivo" accept=".txt,.csv,.tsv,.json" hidden> ]</label>
+      <label>turma: <select id="filtro"><option value="">todas</option></select></label>
+      <button id="btn-csv" disabled>[ BAIXAR CSV ]</button>
+    </div>
+    <div id="avisos" class="aviso"></div>
+    <section id="resumo"></section>
+    <h2>Progresso por aluno</h2>
+    <div class="rolagem"><table id="tabela"></table></div>
+    <h2>Onde a turma trava</h2>
+    <p class="dim">Missões com mais tentativas erradas e dicas pedidas, somando todos os alunos filtrados.</p>
+    <div class="rolagem"><table id="travas"></table></div>
+    <p class="dim rodape">Os códigos têm um verificador simples para detectar edição acidental; não é uma proteção contra fraude.
+      Para avaliação formal, combine com o certificado (que tem código de verificação) ou com a observação em aula.</p>
+  </main>
+  <script src="js/casos/caso01-missoes.js"></script>
+  <script src="js/casos/caso02-missoes.js"></script>
+  <script src="js/casos/caso03-missoes.js"></script>
+  <script src="js/casos/caso04-missoes.js"></script>
+  <script src="js/professor.js"></script>
+</body>
+</html>

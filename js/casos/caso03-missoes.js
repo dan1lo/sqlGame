@@ -52,12 +52,12 @@
     // ---------------- CAPÍTULO 1 ----------------
     {
       cap: 1, titulo: 'A reclamação', conceito: 'WHERE',
-      briefing: `Agente, a CapivaraPay, uma fintech do Porto Digital, fechou novembro com
-R$ 39.600 a menos no caixa. Ninguém invadiu nada: os logs de acesso estão limpos.
+      briefing: `Agente, a CapivaraPay, uma fintech do Porto Digital, fez o fechamento parcial
+de novembro e achou R$ 39.600 a menos no caixa. Ninguém invadiu nada: os logs de acesso estão limpos.
 O financeiro só reparou numa coisa estranha na conta 33.`,
-      tarefa: 'Mostre todos os Pix que SAÍRAM da conta 33 (coluna conta_origem).',
-      resposta: 'SELECT * FROM pix WHERE conta_origem = 33',
-      dicas: ['Filtro simples, como no Caso 02.', 'SELECT * FROM pix WHERE conta_origem = ...', 'SELECT * FROM pix WHERE conta_origem = 33'],
+      tarefa: 'Mostre todos os Pix que SAÍRAM da conta 33 (coluna conta_origem_id).',
+      resposta: 'SELECT * FROM pix WHERE conta_origem_id = 33',
+      dicas: ['Filtro simples, como no Caso 02.', 'SELECT * FROM pix WHERE conta_origem_id = ...', 'SELECT * FROM pix WHERE conta_origem_id = 33'],
       pista: 'A conta 33 mandou dois Pix iguais no mesmo segundo (19/09) e de novo com 1 s de diferença (07/11).',
       sucesso: `Repare: em 19/09, dois Pix de R$ 800 no MESMO segundo, para a mesma conta.
 E em 07/11, dois de R$ 4.000, com um segundo de diferença. Só que a conta tinha
@@ -67,12 +67,12 @@ R$ 800 em setembro. Como pagou R$ 1.600?`,
       cap: 1, titulo: 'Quantos pares?', conceito: 'HAVING',
       briefing: `Vamos ver se isso se repete em outras contas. Um par suspeito é: mesma conta
 de origem, mesmo valor e mesmo momento.`,
-      tarefa: 'Agrupe os Pix por conta_origem, valor e momento e mostre os grupos com mais de um Pix: conta_origem, valor, momento e a contagem.',
-      resposta: 'SELECT conta_origem, valor, momento, COUNT(*) FROM pix GROUP BY conta_origem, valor, momento HAVING COUNT(*) > 1',
+      tarefa: 'Agrupe os Pix por conta_origem_id, valor e momento e mostre os grupos com mais de um Pix: conta_origem_id, valor, momento e a contagem.',
+      resposta: 'SELECT conta_origem_id, valor, momento, COUNT(*) FROM pix GROUP BY conta_origem_id, valor, momento HAVING COUNT(*) > 1',
       dicas: [
         'GROUP BY com três colunas, e HAVING para filtrar os grupos.',
-        'SELECT conta_origem, valor, momento, COUNT(*) FROM pix GROUP BY ... HAVING COUNT(*) > 1',
-        'SELECT conta_origem, valor, momento, COUNT(*) FROM pix GROUP BY conta_origem, valor, momento HAVING COUNT(*) > 1',
+        'SELECT conta_origem_id, valor, momento, COUNT(*) FROM pix GROUP BY ... HAVING COUNT(*) > 1',
+        'SELECT conta_origem_id, valor, momento, COUNT(*) FROM pix GROUP BY conta_origem_id, valor, momento HAVING COUNT(*) > 1',
       ],
       pista: '8 pares de Pix idênticos no mesmo segundo, todos saindo das contas 31 a 37, todos pela API.',
       sucesso: `Oito pares, todos saindo de contas abertas em agosto (31 a 37). Guarde isso: no
@@ -376,7 +376,7 @@ id_requisicao se repete.`,
         A: 'NOT NULL em valor',
         B: 'UNIQUE em id_requisicao',
         C: 'CHECK (valor > 0)',
-        D: 'FOREIGN KEY em conta_destino',
+        D: 'FOREIGN KEY em conta_destino_id',
       },
       correta: 'B',
       porque: {
@@ -461,21 +461,21 @@ resolve.)`,
       briefing: `A juíza pediu acesso aos dados do golpe, mas a LGPD não permite entregar CPF e
 saldo de todo mundo. Uma VIEW é uma consulta guardada com nome: quem a usa vê só
 o que ela mostra, como se fosse uma tabela.`,
-      tarefa: 'Crie a view vw_pix_suspeitos com id, conta_origem, conta_destino, valor e momento dos Pix feitos pela API (canal = \'api\') a partir das contas 31 a 37.',
-      exemplo: "CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, conta_destino, valor, momento FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37",
+      tarefa: 'Crie a view vw_pix_suspeitos com id, conta_origem_id, conta_destino_id, valor e momento dos Pix feitos pela API (canal = \'api\') a partir das contas 31 a 37.',
+      exemplo: "CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem_id, conta_destino_id, valor, momento FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37",
       verificar: ({ run, orig }) => {
         if (!run("SELECT name FROM sqlite_master WHERE type = 'view' AND name = 'vw_pix_suspeitos'").values.length) {
           return nao('A view vw_pix_suspeitos ainda não existe.');
         }
         const E = window.SQLGAME_ENGINE;
-        const esperado = orig("SELECT id, conta_origem, conta_destino, valor, momento FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37");
+        const esperado = orig("SELECT id, conta_origem_id, conta_destino_id, valor, momento FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37");
         const v = E.compareResults(run('SELECT * FROM vw_pix_suspeitos'), esperado, {}, '');
         return v.ok ? ok : nao('A view existe, mas não mostra o esperado. ' + (v.motivo || '') + ' DROP VIEW vw_pix_suspeitos e recrie.');
       },
       dicas: [
         'CREATE VIEW nome AS SELECT ...',
-        "... FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37",
-        "CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, conta_destino, valor, momento FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37",
+        "... FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37",
+        "CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem_id, conta_destino_id, valor, momento FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37",
       ],
       pista: null,
       sucesso: `Agora SELECT * FROM vw_pix_suspeitos funciona como uma tabela, só com o necessário.
@@ -510,20 +510,20 @@ GRANT e retiradas com REVOKE. A juíza terá o usuário juiza.
       cap: 7, lab: true, titulo: 'Plano de execução', conceito: 'Índices',
       briefing: `O relatório "Pix recebidos por conta" está lento: a tabela pix tem mais de 4 mil
 linhas (na CapivaraPay real, milhões). Rode no laboratório:
-   EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino = 50
+   EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino_id = 50
 "SCAN pix" quer dizer que o banco lê a tabela INTEIRA. Um ÍNDICE funciona como o
 índice remissivo de um livro: o banco vai direto às linhas certas.`,
-      tarefa: 'Crie um índice na coluna conta_destino da tabela pix para o plano passar a usar o índice.',
-      exemplo: 'CREATE INDEX idx_pix_destino ON pix (conta_destino)',
+      tarefa: 'Crie um índice na coluna conta_destino_id da tabela pix para o plano passar a usar o índice.',
+      exemplo: 'CREATE INDEX idx_pix_destino ON pix (conta_destino_id)',
       verificar: ({ run }) => {
-        const plano = run('EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino = 50').values.map((r) => r[r.length - 1]).join(' ');
+        const plano = run('EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino_id = 50').values.map((r) => r[r.length - 1]).join(' ');
         if (/USING (COVERING )?INDEX/i.test(plano)) return ok;
         return espera('(o plano ainda diz: ' + plano + ')');
       },
       dicas: [
         'CREATE INDEX nome ON tabela (coluna)',
         'CREATE INDEX idx_pix_destino ON pix (...)',
-        'CREATE INDEX idx_pix_destino ON pix (conta_destino)',
+        'CREATE INDEX idx_pix_destino ON pix (conta_destino_id)',
       ],
       pista: null,
       sucesso: `Rode o EXPLAIN QUERY PLAN de novo: agora aparece "SEARCH pix USING INDEX".
@@ -559,12 +559,12 @@ com 1 segundo de diferença, que o GROUP BY não pega. Para comparar uma linha c
 ANTERIOR, use uma função de janela: LAG(coluna) OVER (ORDER BY ...).
 Diferente do GROUP BY, ela não junta linhas: cada linha continua lá, com um dado a mais.`,
       tarefa: 'Para os Pix que saíram da conta 33, mostre id, momento e o momento do Pix anterior (LAG), usando OVER (ORDER BY momento, id), em ordem de momento e id.',
-      resposta: 'SELECT id, momento, LAG(momento) OVER (ORDER BY momento, id) AS anterior FROM pix WHERE conta_origem = 33 ORDER BY momento, id',
+      resposta: 'SELECT id, momento, LAG(momento) OVER (ORDER BY momento, id) AS anterior FROM pix WHERE conta_origem_id = 33 ORDER BY momento, id',
       ordem: true,
       dicas: [
         'A terceira coluna é LAG(momento) OVER (ORDER BY momento, id).',
         'SELECT id, momento, LAG(momento) OVER (ORDER BY momento, id) AS anterior FROM pix WHERE ...',
-        'SELECT id, momento, LAG(momento) OVER (ORDER BY momento, id) AS anterior FROM pix WHERE conta_origem = 33 ORDER BY momento, id',
+        'SELECT id, momento, LAG(momento) OVER (ORDER BY momento, id) AS anterior FROM pix WHERE conta_origem_id = 33 ORDER BY momento, id',
       ],
       pista: null,
       sucesso: `Cada Pix agora "enxerga" o anterior. 10:10:10 e 10:10:11: um segundo de diferença.`,
@@ -572,16 +572,16 @@ Diferente do GROUP BY, ela não junta linhas: cada linha continua lá, com um da
     {
       cap: 8, titulo: 'Todos os pares', conceito: 'Funções de janela',
       briefing: `Agora para TODAS as contas. PARTITION BY reinicia a janela a cada conta:
-   LAG(momento) OVER (PARTITION BY conta_origem ORDER BY momento)
+   LAG(momento) OVER (PARTITION BY conta_origem_id ORDER BY momento)
 Para filtrar pelo resultado de uma função de janela, ela precisa estar numa
 subconsulta (ou CTE com WITH). A diferença em segundos sai de
    unixepoch(momento) - unixepoch(anterior)`,
-      tarefa: 'Ache o SEGUNDO Pix de cada par: mesmo valor do Pix anterior da mesma conta e até 2 segundos depois dele. Mostre conta_origem, valor e momento.',
-      resposta: 'SELECT conta_origem, valor, momento FROM (SELECT conta_origem, valor, momento, LAG(momento) OVER (PARTITION BY conta_origem ORDER BY momento) AS anterior, LAG(valor) OVER (PARTITION BY conta_origem ORDER BY momento) AS valor_anterior FROM pix) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
+      tarefa: 'Ache o SEGUNDO Pix de cada par: mesmo valor do Pix anterior da mesma conta e até 2 segundos depois dele. Mostre conta_origem_id, valor e momento.',
+      resposta: 'SELECT conta_origem_id, valor, momento FROM (SELECT conta_origem_id, valor, momento, LAG(momento) OVER (PARTITION BY conta_origem_id ORDER BY momento) AS anterior, LAG(valor) OVER (PARTITION BY conta_origem_id ORDER BY momento) AS valor_anterior FROM pix) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
       dicas: [
-        'Na subconsulta, calcule anterior = LAG(momento) e valor_anterior = LAG(valor), as duas com OVER (PARTITION BY conta_origem ORDER BY momento).',
-        'Por fora: SELECT conta_origem, valor, momento FROM ( ... ) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
-        'SELECT conta_origem, valor, momento FROM (SELECT conta_origem, valor, momento, LAG(momento) OVER (PARTITION BY conta_origem ORDER BY momento) AS anterior, LAG(valor) OVER (PARTITION BY conta_origem ORDER BY momento) AS valor_anterior FROM pix) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
+        'Na subconsulta, calcule anterior = LAG(momento) e valor_anterior = LAG(valor), as duas com OVER (PARTITION BY conta_origem_id ORDER BY momento).',
+        'Por fora: SELECT conta_origem_id, valor, momento FROM ( ... ) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
+        'SELECT conta_origem_id, valor, momento FROM (SELECT conta_origem_id, valor, momento, LAG(momento) OVER (PARTITION BY conta_origem_id ORDER BY momento) AS anterior, LAG(valor) OVER (PARTITION BY conta_origem_id ORDER BY momento) AS valor_anterior FROM pix) WHERE valor = valor_anterior AND unixepoch(momento) - unixepoch(anterior) <= 2',
       ],
       pista: '14 pares no total (não 8): seis tinham 1 segundo de diferença. Prejuízo de R$ 39.600.',
       sucesso: `CATORZE pares, não oito. Seis escaparam do GROUP BY por um segundo, um deles
@@ -591,12 +591,12 @@ virando a meia-noite. Some os valores: R$ 39.600, a diferença exata do caixa.`,
       cap: 8, titulo: 'O ranking', conceito: 'Funções de janela',
       briefing: `RANK() OVER (ORDER BY ...) numera as linhas por posição, sem juntar nada.
 Funciona junto com GROUP BY: a janela roda depois do agrupamento.`,
-      tarefa: "Para as contas 31 a 37, mostre conta_origem, o total enviado pela API (SUM(valor) com canal = 'api') e a posição no ranking do maior para o menor total (RANK).",
-      resposta: "SELECT conta_origem, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37 GROUP BY conta_origem",
+      tarefa: "Para as contas 31 a 37, mostre conta_origem_id, o total enviado pela API (SUM(valor) com canal = 'api') e a posição no ranking do maior para o menor total (RANK).",
+      resposta: "SELECT conta_origem_id, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37 GROUP BY conta_origem_id",
       dicas: [
-        'GROUP BY conta_origem, e a terceira coluna é RANK() OVER (ORDER BY SUM(valor) DESC).',
-        "SELECT conta_origem, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE ... GROUP BY conta_origem",
-        "SELECT conta_origem, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37 GROUP BY conta_origem",
+        'GROUP BY conta_origem_id, e a terceira coluna é RANK() OVER (ORDER BY SUM(valor) DESC).',
+        "SELECT conta_origem_id, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE ... GROUP BY conta_origem_id",
+        "SELECT conta_origem_id, SUM(valor) AS total, RANK() OVER (ORDER BY SUM(valor) DESC) AS posicao FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37 GROUP BY conta_origem_id",
       ],
       pista: null,
       sucesso: `A conta 37 lidera. E os valores crescem mês a mês: o golpista foi ganhando
@@ -607,23 +607,23 @@ confiança. Capítulo 8 concluído. Agora, para onde foi o dinheiro?`,
     {
       cap: 9, titulo: 'A cadeia', conceito: 'Consulta recursiva',
       briefing: `Os Pix do golpe caíram nas contas 50, 51 e 52, que repassaram o dinheiro para
-outras contas (tabela repasses: de_conta → para_conta), que repassaram de novo...
+outras contas (tabela repasses: conta_origem_id → conta_destino_id), que repassaram de novo...
 Não dá para saber quantos JOINs seriam precisos. Uma consulta RECURSIVA resolve:
 
    WITH RECURSIVE cadeia(conta, nivel) AS (
      SELECT 50, 0                              -- ponto de partida
      UNION
-     SELECT r.para_conta, c.nivel + 1          -- um passo a mais
-     FROM repasses r JOIN cadeia c ON r.de_conta = c.conta
+     SELECT r.conta_destino_id, c.nivel + 1          -- um passo a mais
+     FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta
    )
    SELECT * FROM cadeia;`,
       tarefa: 'Siga os repasses a partir da conta 50: mostre conta e nivel (a própria conta 50 entra com nível 0).',
-      resposta: 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT * FROM cadeia',
+      resposta: 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION SELECT r.conta_destino_id, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta) SELECT * FROM cadeia',
       armadilhas: [{ contem: 'UNION ALL', msg: 'Com UNION ALL, cada repasse repetido gera linhas repetidas. Use UNION, que tira as duplicatas.' }],
       dicas: [
         'Copie a estrutura do briefing: ela já é a resposta, se você entender cada parte.',
         'A parte de cima é o começo (50, 0); a de baixo dá um passo a partir de quem já está na cadeia.',
-        'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT * FROM cadeia',
+        'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION SELECT r.conta_destino_id, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta) SELECT * FROM cadeia',
       ],
       pista: 'Caminho do dinheiro: 50 → 55 → 58 → 60.',
       sucesso: `50 → 55 → 58 → 60. Três saltos, e a conta 60 não repassa para ninguém: é ali que
@@ -634,12 +634,12 @@ o dinheiro para.`,
       briefing: `A conta 52 também recebeu Pix do golpe. Vamos ver por onde o dinheiro dela passou,
 agora com o nome dos titulares.`,
       tarefa: 'Siga os repasses a partir da conta 52 e mostre nivel e titular (JOIN com contas), em ordem de nível.',
-      resposta: 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 52, 0 UNION SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT cadeia.nivel, contas.titular FROM cadeia JOIN contas ON contas.id = cadeia.conta ORDER BY cadeia.nivel',
+      resposta: 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 52, 0 UNION SELECT r.conta_destino_id, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta) SELECT cadeia.nivel, contas.titular FROM cadeia JOIN contas ON contas.id = cadeia.conta ORDER BY cadeia.nivel',
       ordem: true,
       dicas: [
         'A mesma CTE da missão anterior, começando em 52.',
         'No SELECT final: FROM cadeia JOIN contas ON contas.id = cadeia.conta ORDER BY nivel',
-        'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 52, 0 UNION SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT cadeia.nivel, contas.titular FROM cadeia JOIN contas ON contas.id = cadeia.conta ORDER BY cadeia.nivel',
+        'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 52, 0 UNION SELECT r.conta_destino_id, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta) SELECT cadeia.nivel, contas.titular FROM cadeia JOIN contas ON contas.id = cadeia.conta ORDER BY cadeia.nivel',
       ],
       pista: 'O dinheiro termina na conta 60: HV Consultoria em Sistemas.',
       sucesso: `Todos os caminhos terminam em HV CONSULTORIA EM SISTEMAS. Quem é HV? Capítulo 9 concluído.`,
@@ -812,7 +812,8 @@ avisou de novo. Heitor fechou de novo. Os golpes começaram em 05/09.`,
     {
       cap: 11, titulo: 'HV', conceito: 'JOIN',
       briefing: `Última peça: quem está por trás da conta 60, a HV Consultoria em Sistemas? A
-conta tem um CPF. Os funcionários também.`,
+conta tem um CPF: é uma empresa MEI, aberta no CPF do dono (as outras "empresas"
+da cadeia também). Os funcionários também têm CPF cadastrado.`,
       tarefa: 'Descubra o funcionário cujo cpf é igual ao da conta 60. Mostre o nome dele (só uma linha).',
       resposta: 'SELECT f.nome FROM funcionarios f JOIN contas c ON f.cpf = c.cpf WHERE c.id = 60',
       checar: { umaLinhaCom: ['Heitor Vasconcelos'] },
@@ -855,8 +856,8 @@ pela API e o dinheiro subindo pela cadeia até a própria empresa dele.`,
 `;
 
   const INTRO = `Segunda-feira, 23 de novembro de 2026. Dez dias depois do XCorp.
-A CapivaraPay, fintech do Porto Digital, fechou novembro com R$ 39.600
-faltando no caixa. Os logs de acesso estão limpos, nenhuma senha vazou,
+A CapivaraPay, fintech do Porto Digital, fez o fechamento parcial de
+novembro: R$ 39.600 faltando no caixa. Os logs de acesso estão limpos, nenhuma senha vazou,
 nenhum servidor foi invadido. Clientes estão gastando o mesmo saldo duas vezes.
 
 Desta vez o problema está DENTRO do banco de dados. Você vai precisar
@@ -864,8 +865,8 @@ entender o que acontece quando muitas coisas rodam ao mesmo tempo.`;
 
   const PROCEDIMENTOS = [
     `CREATE PROCEDURE estornar_pix(p_pix INTEGER) BEGIN
-      UPDATE contas SET saldo = saldo - (SELECT valor FROM pix WHERE id = p_pix) WHERE id = (SELECT conta_destino FROM pix WHERE id = p_pix);
-      UPDATE contas SET saldo = saldo + (SELECT valor FROM pix WHERE id = p_pix) WHERE id = (SELECT conta_origem FROM pix WHERE id = p_pix);
+      UPDATE contas SET saldo = saldo - (SELECT valor FROM pix WHERE id = p_pix) WHERE id = (SELECT conta_destino_id FROM pix WHERE id = p_pix);
+      UPDATE contas SET saldo = saldo + (SELECT valor FROM pix WHERE id = p_pix) WHERE id = (SELECT conta_origem_id FROM pix WHERE id = p_pix);
       UPDATE pix SET status = 'estornado' WHERE id = p_pix;
     END`,
   ];

@@ -4,6 +4,9 @@
 (function (root) {
   'use strict';
 
+  // Tradução (js/i18n.js). No Node não existe: fica em português.
+  const L = root.SQLGAME_L || ((s, ...a) => s.replace(/\{(\d+)\}/g, (_, i) => a[i]));
+
   function stripComments(sql) {
     return sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
   }
@@ -14,13 +17,13 @@
     const clean = stripComments(sql).trim().replace(/;\s*$/, '');
     if (!clean) return 'vazio';
     if (/;\s*\S/.test(clean)) {
-      return 'Uma consulta por vez, agente. Tire o segundo comando depois do ";".';
+      return L('Uma consulta por vez, agente. Tire o segundo comando depois do ";".');
     }
     const first = clean.split(/\s+/)[0].toUpperCase();
     if (first === 'SELECT' || first === 'WITH') return null;
     if (['INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE', 'REPLACE', 'TRUNCATE',
       'BEGIN', 'COMMIT', 'ROLLBACK', 'END', 'SAVEPOINT', 'RELEASE', 'CALL'].includes(first)) {
-      return `ACESSO NEGADO: "${first}" alteraria as provas. A perícia tem acesso SOMENTE LEITURA.\nUse SELECT para consultar.`;
+      return L('ACESSO NEGADO: "{0}" alteraria as provas. A perícia tem acesso SOMENTE LEITURA.\nUse SELECT para consultar.', first);
     }
     return null; // deixa o SQLite reclamar com erro de sintaxe
   }
@@ -32,9 +35,9 @@
     const clean = stripComments(sql).trim().replace(/;\s*$/, '');
     if (!clean) return 'vazio';
     if (!COM_CORPO.test(clean) && /;\s*\S/.test(semAspas(clean))) {
-      return 'Um comando por vez, agente. Tire o segundo comando depois do ";".';
+      return L('Um comando por vez, agente. Tire o segundo comando depois do ";".');
     }
-    if (/^(attach|detach|pragma|vacuum)\b/i.test(clean)) return 'Esse comando não está disponível no laboratório.';
+    if (/^(attach|detach|pragma|vacuum)\b/i.test(clean)) return L('Esse comando não está disponível no laboratório.');
     return null;
   }
 
@@ -61,13 +64,13 @@
     const m = stripComments(sql).trim().replace(/;\s*$/, '')
       .match(/^create\s+(?:or\s+replace\s+)?procedure\s+(\w+)\s*\(([^)]*)\)\s*(?:as\s+)?begin\b([\s\S]*)\bend$/i);
     if (!m) {
-      return { erro: 'Formato do procedimento:\n  CREATE PROCEDURE nome(parametro TIPO, ...) BEGIN comando; comando; END' };
+      return { erro: L('Formato do procedimento:\n  CREATE PROCEDURE nome(parametro TIPO, ...) BEGIN comando; comando; END') };
     }
     const params = m[2].split(',').map((p) => p.trim().split(/\s+/)[0]).filter(Boolean);
     const corpo = splitStatements(m[3]);
-    if (!corpo.length) return { erro: 'O procedimento está vazio: coloque comandos entre BEGIN e END.' };
+    if (!corpo.length) return { erro: L('O procedimento está vazio: coloque comandos entre BEGIN e END.') };
     if (corpo.some((c) => /^(if|while|loop|declare|for)\b/i.test(c))) {
-      return { erro: 'No jogo, procedimentos são só uma sequência de comandos SQL (sem IF, LOOP ou DECLARE).' };
+      return { erro: L('No jogo, procedimentos são só uma sequência de comandos SQL (sem IF, LOOP ou DECLARE).') };
     }
     return { nome: m[1].toLowerCase(), params, corpo, texto: sql.trim() };
   }
@@ -103,13 +106,13 @@
 
   function runCall(sql, exec, mudadas, procs) {
     const m = stripComments(sql).trim().replace(/;\s*$/, '').match(/^call\s+(\w+)\s*\(([\s\S]*)\)$/i);
-    if (!m) return { erro: 'Formato: CALL nome_do_procedimento(valor, valor)' };
+    if (!m) return { erro: L('Formato: CALL nome_do_procedimento(valor, valor)') };
     const proc = procs && procs[m[1].toLowerCase()];
-    if (!proc) return { erro: `O procedimento "${m[1]}" não existe. Digite PROCEDIMENTOS para ver os que existem.` };
+    if (!proc) return { erro: L('O procedimento "{0}" não existe. Digite PROCEDIMENTOS para ver os que existem.', m[1]) };
     const args = parseArgs(m[2]);
-    if (!args) return { erro: "Não entendi os valores do CALL. Use números ou 'textos' separados por vírgula." };
+    if (!args) return { erro: L("Não entendi os valores do CALL. Use números ou 'textos' separados por vírgula.") };
     if (args.length !== proc.params.length) {
-      return { erro: `${proc.nome} espera ${proc.params.length} valor(es): (${proc.params.join(', ')}). Você passou ${args.length}.` };
+      return { erro: L('{0} espera {1} valor(es): ({2}). Você passou {3}.', proc.nome, proc.params.length, proc.params.join(', '), args.length) };
     }
     let linhas = 0;
     exec('SAVEPOINT chamada');
@@ -122,7 +125,7 @@
     } catch (err) {
       exec('ROLLBACK TO chamada');
       exec('RELEASE chamada');
-      return { erro: `Erro dentro do procedimento ${proc.nome} (nada foi alterado): ${String(err.message || err)}` };
+      return { erro: L('Erro dentro do procedimento {0} (nada foi alterado): {1}', proc.nome, String(err.message || err)) };
     }
     exec('RELEASE chamada');
     return { erro: null, linhas, proc };
@@ -139,28 +142,43 @@
       const p = parseProcedure(sql);
       if (p.erro) return Object.assign(base, { erro: p.erro, traduzido: true });
       if (procs) procs[p.nome] = p;
-      return Object.assign(base, { ddl: true, msg: `Procedimento ${p.nome}(${p.params.join(', ')}) criado, com ${p.corpo.length} comando(s). Use CALL ${p.nome}(...).` });
+      return Object.assign(base, { ddl: true, msg: L('Procedimento {0}({1}) criado, com {2} comando(s). Use CALL {0}(...).', p.nome, p.params.join(', '), p.corpo.length) });
     }
     if (tipo === 'DROP' && /^\s*drop\s+procedure\s+(\w+)/i.test(sql)) {
       const nome = sql.match(/procedure\s+(\w+)/i)[1].toLowerCase();
-      if (!procs || !procs[nome]) return Object.assign(base, { erro: `O procedimento "${nome}" não existe.`, traduzido: true });
+      if (!procs || !procs[nome]) return Object.assign(base, { erro: L('O procedimento "{0}" não existe.', nome), traduzido: true });
       delete procs[nome];
-      return Object.assign(base, { ddl: true, msg: `Procedimento ${nome} apagado.` });
+      return Object.assign(base, { ddl: true, msg: L('Procedimento {0} apagado.', nome) });
     }
     if (tipo === 'CALL') {
       const r = runCall(sql, exec, mudadas, procs);
       if (r.erro) return Object.assign(base, { erro: r.erro, traduzido: true });
-      return Object.assign(base, { dml: true, linhas: r.linhas, msg: `CALL ${r.proc.nome}: ${r.proc.corpo.length} comando(s) executado(s), ${r.linhas} linha(s) alterada(s).` });
+      return Object.assign(base, { dml: true, linhas: r.linhas, msg: L('CALL {0}: {1} comando(s) executado(s), {2} linha(s) alterada(s).', r.proc.nome, r.proc.corpo.length, r.linhas) });
+    }
+    // ALTER TABLE t ADD (col tipo, ...) é a forma do Oracle; o padrão (e o SQLite) usa ADD COLUMN col tipo.
+    let nota = null;
+    const alt = sql.match(/^\s*alter\s+table\s+(\w+)\s+add\s*\(([\s\S]*)\)\s*;?\s*$/i);
+    if (alt) {
+      const cols = [];
+      let nivel = 0, atual = '';
+      for (const ch of alt[2]) {
+        if (ch === '(') nivel++;
+        if (ch === ')') nivel--;
+        if (ch === ',' && nivel === 0) { cols.push(atual.trim()); atual = ''; } else atual += ch;
+      }
+      if (atual.trim()) cols.push(atual.trim());
+      sql = cols.map((c) => `ALTER TABLE ${alt[1]} ADD COLUMN ${c}`).join(';\n');
+      nota = L('(ADD (...) é a forma do Oracle; no padrão SQL e no SQLite: {0})', sql.split(';')[0].trim());
     }
     try {
       const r = exec(sql);
       const res = r.length ? r[r.length - 1] : vazio;
       const dml = ['INSERT', 'UPDATE', 'DELETE', 'REPLACE'].includes(tipo);
       const ddl = ['CREATE', 'ALTER', 'DROP'].includes(tipo);
-      const tx = { BEGIN: 'Transação aberta. Nada é definitivo até o COMMIT.', COMMIT: 'COMMIT: alterações confirmadas.',
-        END: 'COMMIT: alterações confirmadas.', ROLLBACK: 'ROLLBACK: alterações desfeitas.' };
+      const tx = { BEGIN: L('Transação aberta. Nada é definitivo até o COMMIT.'), COMMIT: L('COMMIT: alterações confirmadas.'),
+        END: L('COMMIT: alterações confirmadas.'), ROLLBACK: L('ROLLBACK: alterações desfeitas.') };
       const msg = tx[tipo] && !/^\s*rollback\s+to\b/i.test(sql) ? tx[tipo] : null;
-      return Object.assign(base, { res, dml, ddl, linhas: dml ? mudadas() : 0, msg });
+      return Object.assign(base, { res, dml, ddl, linhas: dml ? mudadas() : 0, msg: nota ? (msg ? msg + ' ' : '') + nota : msg });
     } catch (err) {
       return Object.assign(base, { erro: String(err.message || err) });
     }
@@ -209,7 +227,7 @@
       // ainda checa o resultado para dar um retorno melhor
       const igual = compareResults(r, expected, Object.assign({}, mission, { exigeSubconsulta: false }), sql);
       if (igual.ok) {
-        return { ok: false, motivo: 'O resultado está certo, mas esta missão pede uma SUBCONSULTA: um (SELECT ...) dentro do WHERE.' };
+        return { ok: false, motivo: L('O resultado está certo, mas esta missão pede uma SUBCONSULTA: um (SELECT ...) dentro do WHERE.') };
       }
       return igual;
     }
@@ -219,22 +237,22 @@
       const temAlvo = (row) => row.some((v) => alvo.includes(String(v)));
       if (r.values.length === 1 && temAlvo(r.values[0])) return { ok: true };
       if (r.values.length > 1) {
-        return { ok: false, motivo: `Vieram ${r.values.length} suspeitos. A juíza precisa de UM nome só: falta filtro.` };
+        return { ok: false, motivo: L('Vieram {0} suspeitos. A juíza precisa de UM nome só: falta filtro.', r.values.length) };
       }
-      return { ok: false, motivo: r.values.length === 0 ? 'Nenhum suspeito encontrado. Algum filtro está errado (confira acentos e maiúsculas).' : '' };
+      return { ok: false, motivo: r.values.length === 0 ? L('Nenhum suspeito encontrado. Algum filtro está errado (confira acentos e maiúsculas).') : '' };
     }
 
     const exp = expected;
     if (r.values.length === 0 && exp.values.length > 0) {
-      return { ok: false, motivo: 'A consulta não trouxe nenhuma linha. Confira os filtros (aspas, maiúsculas, acentos).' };
+      return { ok: false, motivo: L('A consulta não trouxe nenhuma linha. Confira os filtros (aspas, maiúsculas, acentos).') };
     }
     const nCols = r.columns.length;
     const eCols = exp.columns.length;
     if (nCols !== eCols) {
-      return { ok: false, motivo: `Você trouxe ${nCols} coluna(s), mas a missão pede ${eCols}. Releia a tarefa (comando MISSAO).` };
+      return { ok: false, motivo: L('Você trouxe {0} coluna(s), mas a missão pede {1}. Releia a tarefa (comando MISSAO).', nCols, eCols) };
     }
     if (r.values.length !== exp.values.length) {
-      return { ok: false, motivo: `Você trouxe ${r.values.length} linha(s), mas a resposta tem ${exp.values.length}.` };
+      return { ok: false, motivo: L('Você trouxe {0} linha(s), mas a resposta tem {1}.', r.values.length, exp.values.length) };
     }
 
     if (mission.ordem) {
@@ -245,7 +263,7 @@
       const b2 = exp.values.map(rowKeySorted);
       if (a2.every((k, i) => k === b2[i])) return { ok: true };
       if (sameMultiset(a, b) || sameMultiset(a2, b2)) {
-        return { ok: false, motivo: 'As linhas estão certas, mas a ORDEM não. Confira o ORDER BY (ASC ou DESC?).' };
+        return { ok: false, motivo: L('As linhas estão certas, mas a ORDEM não. Confira o ORDER BY (ASC ou DESC?).') };
       }
       return { ok: false, motivo: '' };
     }
@@ -269,59 +287,57 @@
   function translateError(msg) {
     let m;
     if ((m = msg.match(/no such table: (\S+)/))) {
-      return `A tabela "${m[1]}" não existe. Digite TABELAS para ver as que existem.`;
+      return L('A tabela "{0}" não existe. Digite TABELAS para ver as que existem.', m[1]);
     }
     if ((m = msg.match(/no such column: (\S+)/))) {
-      return `A coluna "${m[1]}" não existe. Digite ESTRUTURA <tabela> para ver as colunas.\n` +
-        'Se era um texto, lembre de colocar entre aspas SIMPLES: \'assim\'.';
+      return L('A coluna "{0}" não existe. Digite ESTRUTURA <tabela> para ver as colunas.\nSe era um texto, lembre de colocar entre aspas SIMPLES: \'assim\'.', m[1]);
     }
     if ((m = msg.match(/near "([^"]*)": syntax error/))) {
-      return `Erro de sintaxe perto de "${m[1]}". Confira vírgulas, aspas e a ordem:\n` +
-        'SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT ...';
+      return L('Erro de sintaxe perto de "{0}". Confira vírgulas, aspas e a ordem:\nSELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT ...', m[1]);
     }
     if (/incomplete input/.test(msg)) {
-      return 'O comando ficou incompleto. Faltou fechar aspas ou parênteses?';
+      return L('O comando ficou incompleto. Faltou fechar aspas ou parênteses?');
     }
     if ((m = msg.match(/ambiguous column name: (\S+)/))) {
-      return `A coluna "${m[1]}" existe nas duas tabelas. Diga de qual: tabela.${m[1]} (ou apelido.${m[1]}).`;
+      return L('A coluna "{0}" existe nas duas tabelas. Diga de qual: tabela.{0} (ou apelido.{0}).', m[1]);
     }
     if (/misuse of aggregate/.test(msg)) {
-      return 'Função de agregação (COUNT, SUM...) no lugar errado. No filtro de grupos use HAVING, não WHERE.';
+      return L('Função de agregação (COUNT, SUM...) no lugar errado. No filtro de grupos use HAVING, não WHERE.');
     }
     if (/do not have the same number of result columns/.test(msg)) {
-      return 'Os dois lados do UNION precisam ter o MESMO número de colunas.';
+      return L('Os dois lados do UNION precisam ter o MESMO número de colunas.');
     }
     if ((m = msg.match(/table "?(\w+)"? already exists/))) {
-      return `A tabela "${m[1]}" já existe. No laboratório, digite RESETAR para voltar ao banco original.`;
+      return L('A tabela "{0}" já existe. No laboratório, digite RESETAR para voltar ao banco original.', m[1]);
     }
     if ((m = msg.match(/duplicate column name: (\S+)/))) {
-      return `A coluna "${m[1]}" já existe nessa tabela.`;
+      return L('A coluna "{0}" já existe nessa tabela.', m[1]);
     }
     if (/cannot start a transaction within a transaction/.test(msg)) {
-      return 'Já existe uma transação aberta. Termine com COMMIT (confirmar) ou ROLLBACK (desfazer).';
+      return L('Já existe uma transação aberta. Termine com COMMIT (confirmar) ou ROLLBACK (desfazer).');
     }
     if (/cannot (commit|rollback) - no transaction is active/.test(msg)) {
-      return 'Não há transação aberta. Comece com BEGIN.';
+      return L('Não há transação aberta. Comece com BEGIN.');
     }
     if (/CHECK constraint failed/.test(msg)) {
-      return 'O banco recusou: uma restrição CHECK não foi respeitada (' + msg.split(': ').pop() + ').';
+      return L('O banco recusou: uma restrição CHECK não foi respeitada ({0}).', msg.split(': ').pop());
     }
     if (/FOREIGN KEY constraint failed/.test(msg)) {
-      return 'O banco recusou: a chave estrangeira aponta para algo que não existe.';
+      return L('O banco recusou: a chave estrangeira aponta para algo que não existe.');
     }
     if (/cannot drop/.test(msg)) {
-      return 'Não deu para remover essa coluna. Confira o nome com ESTRUTURA <tabela>.';
+      return L('Não deu para remover essa coluna. Confira o nome com ESTRUTURA <tabela>.');
     }
     if (/UNIQUE constraint failed: (\S+)/.test(msg)) {
-      return 'Já existe uma linha com esse valor numa coluna que não pode repetir (PK ou UNIQUE): ' + msg.split(': ')[1];
+      return L('Já existe uma linha com esse valor numa coluna que não pode repetir (PK ou UNIQUE): {0}', msg.split(': ')[1]);
     }
     if (/NOT NULL constraint failed/.test(msg)) {
-      return 'Uma coluna NOT NULL ficou vazia: ' + msg.split(': ')[1];
+      return L('Uma coluna NOT NULL ficou vazia: {0}', msg.split(': ')[1]);
     }
     if (/unrecognized token/.test(msg)) {
-      return 'Tem um caractere estranho na consulta. Aspas abertas e não fechadas?';
+      return L('Tem um caractere estranho na consulta. Aspas abertas e não fechadas?');
     }
-    return 'Erro do banco: ' + msg;
+    return L('Erro do banco: {0}', msg);
   }
 
   function cellText(v) {
@@ -340,8 +356,8 @@
     const line = '+' + widths.map((w) => '-'.repeat(w + 2)).join('+') + '+';
     const fmt = (cells) => '| ' + cells.map((c, i) => cut(c, widths[i]).padEnd(widths[i])).join(' | ') + ' |';
     const out = [line, fmt(columns.map(String)), line, ...rows.map(fmt), line];
-    let footer = `${values.length} linha(s)`;
-    if (values.length > maxRows) footer += ` (mostrando as primeiras ${maxRows})`;
+    let footer = L('{0} linha(s)', values.length);
+    if (values.length > maxRows) footer += L(' (mostrando as primeiras {0})', maxRows);
     out.push(footer);
     return out.join('\n');
   }
@@ -384,7 +400,7 @@
   function runForm(form, entradas, exec) {
     const q = buildForm(form, entradas);
     if (!form.parametrizado && /;\s*\S/.test(stripComments(q.sql).replace(/'[^']*'/g, "''"))) {
-      return { q, res: { columns: [], values: [] }, erro: 'O servidor recusou: o driver executa um comando por vez (o ; não abre um segundo comando aqui).' };
+      return { q, res: { columns: [], values: [] }, erro: L('O servidor recusou: o driver executa um comando por vez (o ; não abre um segundo comando aqui).') };
     }
     try {
       const r = exec(q.sql, q.params);

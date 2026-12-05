@@ -12,8 +12,41 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 
 globalThis.window = globalThis;
-const arquivos = ['js/guia.js', ...readdirSync(path.join(root, 'js/casos')).sort().map((f) => 'js/casos/' + f), 'js/engine.js'];
+import { existsSync } from 'node:fs';
+const arquivos = ['js/guia.js', ...(existsSync(path.join(root, 'js/guia-en.js')) ? ['js/guia-en.js'] : []), ...readdirSync(path.join(root, 'js/casos')).sort().map((f) => 'js/casos/' + f), 'js/engine.js'];
 for (const f of arquivos) vm.runInThisContext(readFileSync(path.join(root, f), 'utf8'), { filename: f });
+
+// node tests/run-tests.mjs --en  roda tudo de novo com as missões em inglês (casoNN-missoes-en.js).
+const EN = process.argv.includes('--en');
+const paridade = [];
+if (EN) {
+  const PT = window.SQLGAME_CASOS;
+  const CEN = window.SQLGAME_CASOS_EN || {};
+  for (const id of Object.keys(PT)) {
+    const en = CEN[id];
+    if (!en) { paridade.push(`caso ${id}: falta casoNN-missoes-en.js`); continue; }
+    const a = PT[id].missoes, b = en.missoes || [];
+    if (a.length !== b.length) paridade.push(`caso ${id}: ${a.length} missões em PT, ${b.length} em EN`);
+    a.forEach((m, i) => {
+      const n = b[i] || {};
+      for (const k of ['cap', 'tipo', 'lab', 'correta', 'resposta', 'conceito', 'exigeSubconsulta', 'ordem']) {
+        if (JSON.stringify(m[k]) !== JSON.stringify(n[k])) paridade.push(`caso ${id} missão ${i + 1}: campo ${k} diferente em EN`);
+      }
+      if (m.opcoes && Object.keys(m.opcoes).join() !== Object.keys(n.opcoes || {}).join()) paridade.push(`caso ${id} missão ${i + 1}: opções diferentes`);
+    });
+    if ((PT[id].capitulos || []).length !== (en.capitulos || []).length) paridade.push(`caso ${id}: número de capítulos diferente`);
+    PT[id] = Object.assign({}, PT[id], en, { seed: PT[id].seed, _titulosPT: a.map((m) => m.titulo) });
+  }
+  const G = window.SQLGAME_GUIA_EN || {};
+  for (const k of Object.keys(window.SQLGAME_GUIA)) if (!G[k]) paridade.push(`guia: falta "${k}" em SQLGAME_GUIA_EN`);
+  for (const k of Object.keys(window.SQLGAME_GUIA)) if (!(window.SQLGAME_CONCEITOS_EN || {})[k]) paridade.push(`guia: falta rótulo "${k}" em SQLGAME_CONCEITOS_EN`);
+  Object.assign(window.SQLGAME_GUIA, G);
+}
+// acha a missão pelo título em português (no modo --en, pela mesma posição)
+const achar = (caso, t) => {
+  const i = (caso._titulosPT || caso.missoes.map((m) => m.titulo)).indexOf(t);
+  return caso.missoes[i];
+};
 
 const initSqlJs = require(path.join(root, 'vendor/sql-asm.js'));
 const SQL = await initSqlJs();
@@ -97,14 +130,16 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
 // ---------- Caso 01 (Detran): laboratório de DDL ----------
 {
   const { caso, db, run } = abrir('01');
-  const byTitle = (t) => caso.missoes.find((m) => m.titulo === t);
+  const byTitle = (t) => achar(caso, t);
   const labs = [
     ['Criando uma tabela', ['CREATE TABLE apreensoes (id INTEGER PRIMARY KEY, veiculo_id INTEGER, data TEXT, motivo TEXT)'], false], // sem FK
     ['Criando uma tabela', ['CREATE TABLE apreensoes (id INTEGER, veiculo_id INTEGER REFERENCES veiculos(id), data TEXT, motivo TEXT)'], false], // sem PK
     ['Criando uma tabela', ['create table apreensoes (motivo text, data text, veiculo_id integer references veiculos, id integer primary key)'], true],
     ['Criando uma tabela', ['CREATE TABLE apreensoes (id INTEGER PRIMARY KEY, veiculo_id INTEGER, data TEXT, motivo TEXT, FOREIGN KEY (veiculo_id) REFERENCES veiculos(id))'], true],
-    ['Acrescentando uma coluna', ['ALTER TABLE apreensoes ADD COLUMN agente_id INTEGER'], false],
+    ['Acrescentando uma coluna', ['ALTER TABLE apreensoes ADD COLUMN funcionario_id INTEGER'], false],
     ['Acrescentando uma coluna', ['DROP TABLE apreensoes'], false],
+    ['Acrescentando uma coluna', ['ALTER TABLE apreensoes ADD (funcionario_id INTEGER REFERENCES funcionarios(id))'], true], // forma Oracle
+    ['Acrescentando uma coluna', ['alter table apreensoes add funcionario_id integer references funcionarios'], true],
     ['Desfazendo a alteração', ['DROP TABLE veiculos'], false],
     ['Consertando os telefones', ['CREATE TABLE telefones (pessoa_id INTEGER PRIMARY KEY REFERENCES pessoas(id), telefone TEXT NOT NULL)'], false],
     ['Consertando os telefones', ['CREATE TABLE telefones (pessoa_id INTEGER REFERENCES pessoas(id), telefone TEXT, PRIMARY KEY (pessoa_id, telefone))'], false], // sem NOT NULL
@@ -123,7 +158,7 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
 // ---------- Caso 02 (XCorp): laboratório de DML ----------
 {
   const { caso, db } = abrir('02');
-  const byTitle = (t) => caso.missoes.find((m) => m.titulo === t);
+  const byTitle = (t) => achar(caso, t);
   const labs = [
     ['Devolvendo o saldo', ['UPDATE clientes SET saldo = saldo + 19700'], false], // sem WHERE
     ['Limpando o ruído', ["DELETE FROM acessos WHERE usuario = 'tlins'"], false],
@@ -140,7 +175,7 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
 // ---------- Caso 03 (CapivaraPay): laboratórios de BD2 ----------
 {
   const { caso, db, run } = abrir('03');
-  const byTitle = (t) => caso.missoes.find((m) => m.titulo === t);
+  const byTitle = (t) => achar(caso, t);
   const labs = [
     ['Transferência segura', ['UPDATE contas SET saldo = saldo - 200 WHERE id = 12', 'UPDATE contas SET saldo = saldo + 200 WHERE id = 13'], false], // sem transação
     ['Transferência segura', ['BEGIN', 'UPDATE contas SET saldo = saldo - 200 WHERE id = 12', 'UPDATE contas SET saldo = saldo + 200 WHERE id = 13'], false], // sem COMMIT
@@ -156,11 +191,11 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
     ['Limite por canal', ['CREATE TABLE limites_pix (canal TEXT NOT NULL, valor_max REAL NOT NULL, PRIMARY KEY (canal), CHECK (valor_max > 0))'], true],
     ['Auditoria automática', ["CREATE TRIGGER t AFTER UPDATE OF saldo ON contas BEGIN INSERT INTO auditoria_saldo (conta_id, antes, depois, quando) VALUES (NEW.id, NEW.saldo, NEW.saldo, datetime('now')); END"], false],
     ['O porteiro', ["CREATE TRIGGER t BEFORE UPDATE OF saldo ON contas BEGIN SELECT RAISE(ABORT, 'nao'); END"], false], // barra tudo
-    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, valor, momento FROM pix WHERE canal = 'api' AND conta_origem BETWEEN 31 AND 37"], false],
-    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem, conta_destino, valor, momento FROM pix WHERE canal = 'api'"], false],
-    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT momento, valor, conta_destino, conta_origem, id FROM pix WHERE conta_origem >= 31 AND conta_origem <= 37 AND canal = 'api'"], true],
-    ['Plano de execução', ['CREATE INDEX i ON pix (conta_origem)'], false],
-    ['Plano de execução', ['CREATE INDEX i ON pix (conta_destino, momento)'], true],
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem_id, valor, momento FROM pix WHERE canal = 'api' AND conta_origem_id BETWEEN 31 AND 37"], false],
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT id, conta_origem_id, conta_destino_id, valor, momento FROM pix WHERE canal = 'api'"], false],
+    ['Uma janela para a juíza', ["CREATE VIEW vw_pix_suspeitos AS SELECT momento, valor, conta_destino_id, conta_origem_id, id FROM pix WHERE conta_origem_id >= 31 AND conta_origem_id <= 37 AND canal = 'api'"], true],
+    ['Plano de execução', ['CREATE INDEX i ON pix (conta_origem_id)'], false],
+    ['Plano de execução', ['CREATE INDEX i ON pix (conta_destino_id, momento)'], true],
     ['O primeiro estorno', ["UPDATE pix SET status = 'estornado' WHERE id = 5003"], false],
     ['O primeiro estorno', ['CALL estornar_pix(5003)', 'CALL estornar_pix(5003)'], false],
     ['Seu procedimento', ["CREATE PROCEDURE bloquear_conta(p_conta INTEGER) BEGIN UPDATE contas SET status = 'bloqueada'; INSERT INTO bloqueios (conta_id, motivo) VALUES (p_conta, 'x'); END", 'CALL bloquear_conta(60)'], false],
@@ -180,9 +215,9 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
     check(lab.exec("SELECT COUNT(*) FROM contas WHERE status = 'z'")[0].values[0][0] === 0, 'caso 03: CALL com erro deixou alteração pela metade');
   }
   const sqls = [
-    ['Todos os pares', 'SELECT conta_origem, valor, momento FROM pix GROUP BY conta_origem, valor, momento HAVING COUNT(*) > 1', false],
-    ['Todos os pares', "WITH x AS (SELECT conta_origem, valor, momento, LAG(momento) OVER w AS ant, LAG(valor) OVER w AS vant FROM pix WINDOW w AS (PARTITION BY conta_origem ORDER BY momento, id)) SELECT momento, valor, conta_origem FROM x WHERE vant = valor AND strftime('%s', momento) - strftime('%s', ant) < 3", true],
-    ['A cadeia', 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION ALL SELECT r.para_conta, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.de_conta = c.conta) SELECT * FROM cadeia', false],
+    ['Todos os pares', 'SELECT conta_origem_id, valor, momento FROM pix GROUP BY conta_origem_id, valor, momento HAVING COUNT(*) > 1', false],
+    ['Todos os pares', "WITH x AS (SELECT conta_origem_id, valor, momento, LAG(momento) OVER w AS ant, LAG(valor) OVER w AS vant FROM pix WINDOW w AS (PARTITION BY conta_origem_id ORDER BY momento, id)) SELECT momento, valor, conta_origem_id FROM x WHERE vant = valor AND strftime('%s', momento) - strftime('%s', ant) < 3", true],
+    ['A cadeia', 'WITH RECURSIVE cadeia(conta, nivel) AS (SELECT 50, 0 UNION ALL SELECT r.conta_destino_id, c.nivel + 1 FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta) SELECT * FROM cadeia', false],
     ['A tabela cruzada', "SELECT mes, SUM(CASE WHEN canal = 'api' THEN valor END) AS api, SUM(CASE WHEN canal = 'web' THEN valor END) AS web, SUM(CASE WHEN canal = 'app' THEN valor END) AS app FROM perdas GROUP BY mes", true],
     ['HV', "SELECT nome FROM funcionarios WHERE cpf = (SELECT cpf FROM contas WHERE titular LIKE 'HV%')", true],
   ];
@@ -200,7 +235,7 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
 {
   const { caso, run } = abrir('02');
   const M = caso.missoes;
-  const byTitle = (t) => M.find((m) => m.titulo === t);
+  const byTitle = (t) => achar(caso, t);
   const cases = [
     ['Só o que interessa', 'select conta, nome from clientes;', true],
     ['Chutando senhas', "SELECT * FROM acessos WHERE usuario = 'admin' OR usuario = 'root'", true],
@@ -232,7 +267,7 @@ for (const id of Object.keys(window.SQLGAME_CASOS).sort()) {
 {
   const { caso, run, exec } = abrir('04');
   const M = caso.missoes;
-  const byTitle = (t) => M.find((m) => m.titulo === t);
+  const byTitle = (t) => achar(caso, t);
   const tenta = (titulo, entradas) => {
     const m = byTitle(titulo);
     const out = E.runForm(m.form, entradas, exec);
@@ -282,6 +317,7 @@ check(E.checkLab('DELETE FROM a; DROP TABLE b') !== null, 'laboratório: dois co
 check(E.checkLab("CREATE TRIGGER t AFTER INSERT ON a BEGIN INSERT INTO b VALUES (1); END") === null, 'laboratório deveria aceitar trigger com ; no corpo');
 check(E.checkReadOnly('BEGIN') !== null && E.checkReadOnly('CALL x(1)') !== null, 'BEGIN e CALL deveriam ser bloqueados fora do laboratório');
 
-console.log(`${total} verificações em ${Object.keys(window.SQLGAME_CASOS).length} casos.`);
+for (const p of paridade) { total++; fail++; console.log('FALHOU (EN):', p); }
+console.log(`${total} verificações em ${Object.keys(window.SQLGAME_CASOS).length} casos${EN ? ' (inglês)' : ''}.`);
 if (fail) { console.log(`${fail} falha(s).`); process.exit(1); }
 console.log('Tudo certo.');

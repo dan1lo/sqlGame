@@ -333,6 +333,16 @@ body {
 .ticker-txt { display: inline-block; padding: 3px 0; padding-left: 100%; animation: rolar 60s linear infinite; }
 @keyframes rolar { to { transform: translateX(-100%); } }
 
+.modal-foto {
+  float: right;
+  width: 192px;
+  height: 192px;
+  margin: 0 0 12px 18px;
+  image-rendering: pixelated;
+  border: 2px solid var(--fg);
+  box-shadow: 0 0 12px rgba(125,255,138,0.35);
+}
+@media (max-width: 640px) { .modal-foto { float: none; display: block; width: 144px; height: 144px; margin: 0 0 12px; } }
 .home-modal {
   position: absolute;
   inset: 8% 10%;
@@ -353,3 +363,30 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .crt.em-home .home, .home-logo, .ticker-txt, .caso-card.sel::before { animation: none; }
 }
+
+/* ---------- certificado ---------- */
+.certificado {
+  position: fixed; inset: 0; z-index: 50; overflow-y: auto;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+}
+.cert-folha {
+  background: #f6f1e1; color: #1a2a1a; max-width: 720px; width: 100%;
+  border: 10px double #2e5d34; padding: 28px 36px; text-align: center;
+  font-family: Georgia, 'Times New Roman', serif; text-shadow: none; line-height: 1.5;
+}
+.cert-topo { font-size: 12px; letter-spacing: 2px; color: #2e5d34; }
+.cert-titulo { font-size: 28px; font-weight: bold; letter-spacing: 3px; margin: 14px 0 10px; color: #1f4524; }
+.cert-nome { font-size: 30px; font-style: italic; border-bottom: 1px solid #2e5d34; display: inline-block; padding: 0 30px 4px; margin: 4px 0 8px; }
+.cert-rodape { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 22px; font-size: 13px; }
+.cert-site { margin-top: 14px; font-size: 11px; color: #5a6b5a; font-family: monospace; }
+.cert-acoes { margin-top: 14px; }
+.cert-acoes button { font: inherit; background: transparent; border: 1px solid var(--fg); color: var(--fg); padding: 4px 10px; cursor: pointer; }
+.cert-acoes button:hover { background: rgba(125,255,138,0.15); }
+@media print {
+  body > *:not(.certificado) { display: none !important; }
+  .certificado { position: static; background: #fff; padding: 0; }
+  .cert-acoes { display: none; }
+  .cert-folha { border-color: #2e5d34; max-width: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.home-dossie .dim { color: var(--fg-dim); font-size: 13px; margin-top: 4px; }

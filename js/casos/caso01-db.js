@@ -26,7 +26,7 @@ INSERT INTO pessoas VALUES
  (13,'Leonardo Sá','Garanhuns'),
  (14,'Beatriz Monteiro','Garanhuns'),
  (15,'Cícero Galvão','Arcoverde'),
- (16,'Helena Vasconcelos','Caruaru'),
+ (16,'Helena Cavalcanti','Caruaru'),
  (17,'Ivo Tenório','Caruaru'),
  (18,'Luciana Mota','Serra Talhada'),
  (19,'Mônica Freire','Garanhuns'),
@@ -43,7 +43,7 @@ CREATE TABLE veiculos (
   modelo TEXT,
   cor TEXT,
   ano INTEGER,
-  dono_id INTEGER REFERENCES pessoas(id)
+  pessoa_id INTEGER REFERENCES pessoas(id)
 );
 INSERT INTO veiculos VALUES
  (1,'ABC1D23','Gol','branco',2015,2),
@@ -71,10 +71,10 @@ CREATE TABLE backup_veiculos (
   modelo TEXT,
   cor TEXT,
   ano INTEGER,
-  dono_id INTEGER REFERENCES pessoas(id)
+  pessoa_id INTEGER REFERENCES pessoas(id)
 );
-INSERT INTO backup_veiculos SELECT id, placa, modelo, cor, ano, dono_id FROM veiculos;
-UPDATE backup_veiculos SET dono_id = 24 WHERE id = 7;
+INSERT INTO backup_veiculos SELECT id, placa, modelo, cor, ano, pessoa_id FROM veiculos;
+UPDATE backup_veiculos SET pessoa_id = 24 WHERE id = 7;
 
 CREATE TABLE backup_multas (
   id INTEGER PRIMARY KEY,
@@ -129,16 +129,16 @@ CREATE TABLE multas (
 INSERT INTO multas SELECT * FROM backup_multas
   WHERE NOT (status = 'aberta' AND veiculo_id IN (7, 11, 14));
 INSERT INTO multas VALUES
- (31,7,'2026-09-21','Recife','excesso de velocidade',195.23,'aberta'),
+ (31,7,'2026-09-21','Recife','excesso de velocidade',195.23,'paga'),
  (32,4,'2026-09-21','Petrolina','estacionamento irregular',195.23,'aberta'),
- (33,11,'2026-09-22','Recife','avanço de sinal',293.47,'aberta'),
+ (33,11,'2026-09-22','Recife','avanço de sinal',293.47,'paga'),
  (34,16,'2026-09-23','Caruaru','celular ao volante',293.47,'aberta');
 
 CREATE TABLE transferencias (
   id INTEGER PRIMARY KEY,
   veiculo_id INTEGER REFERENCES veiculos(id),
-  de_id INTEGER REFERENCES pessoas(id),
-  para_id INTEGER REFERENCES pessoas(id),
+  pessoa_origem_id INTEGER REFERENCES pessoas(id),
+  pessoa_destino_id INTEGER REFERENCES pessoas(id),
   data TEXT
 );
 INSERT INTO transferencias VALUES
@@ -180,12 +180,14 @@ INSERT INTO log_comandos VALUES
  (6,'2026-09-20','23:33','wpaiva','UPDATE veiculos SET isento = 1 WHERE placa IN (''QRT4E21'', ''KLM7B33'', ''PXD2C90'')'),
  (7,'2026-09-20','23:36','wpaiva','DELETE FROM multas WHERE status = ''aberta'' AND veiculo_id IN (SELECT id FROM veiculos WHERE isento = 1)'),
  (8,'2026-09-20','23:40','wpaiva','INSERT INTO pessoas VALUES (31, ''Marcos Antônio Silva'', ''Caruaru'')'),
- (9,'2026-09-20','23:41','wpaiva','UPDATE veiculos SET dono_id = 31 WHERE placa = ''QRT4E21'''),
+ (9,'2026-09-20','23:41','wpaiva','UPDATE veiculos SET pessoa_id = 31 WHERE placa = ''QRT4E21'''),
  (10,'2026-09-20','23:45','wpaiva','CREATE OR REPLACE PROCEDURE quitar_multa(p_multa INTEGER) ...'),
  (11,'2026-09-21','08:05','olacerda','INSERT INTO multas VALUES (31, 7, ''2026-09-21'', ''Recife'', ''excesso de velocidade'', 195.23, ''aberta'')'),
- (12,'2026-09-21','09:30','cbarros','INSERT INTO multas VALUES (32, 4, ''2026-09-21'', ''Petrolina'', ''estacionamento irregular'', 195.23, ''aberta'')'),
- (13,'2026-09-22','11:00','olacerda','INSERT INTO multas VALUES (33, 11, ''2026-09-22'', ''Recife'', ''avanço de sinal'', 293.47, ''aberta'')'),
- (14,'2026-09-23','16:20','cbarros','INSERT INTO multas VALUES (34, 16, ''2026-09-23'', ''Caruaru'', ''celular ao volante'', 293.47, ''aberta'')');
+ (12,'2026-09-21','08:06','sistema','CALL quitar_multa(31)'),
+ (13,'2026-09-21','09:30','cbarros','INSERT INTO multas VALUES (32, 4, ''2026-09-21'', ''Petrolina'', ''estacionamento irregular'', 195.23, ''aberta'')'),
+ (14,'2026-09-22','11:00','olacerda','INSERT INTO multas VALUES (33, 11, ''2026-09-22'', ''Recife'', ''avanço de sinal'', 293.47, ''aberta'')'),
+ (15,'2026-09-22','11:01','sistema','CALL quitar_multa(33)'),
+ (16,'2026-09-23','16:20','cbarros','INSERT INTO multas VALUES (34, 16, ''2026-09-23'', ''Caruaru'', ''celular ao volante'', 293.47, ''aberta'')');
 
 CREATE TABLE planilha_antiga (
   linha INTEGER PRIMARY KEY,
