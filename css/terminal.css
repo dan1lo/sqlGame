@@ -1,0 +1,355 @@
+:root {
+  --fg: #7dff8a;
+  --fg-dim: #3f9a4a;
+  --fg-bright: #d6ffdb;
+  --amber: #ffcc66;
+  --red: #ff6b6b;
+  --cyan: #7fe6ff;
+  --bg: #020a03;
+  --font: "Cascadia Mono", "Consolas", "Lucida Console", "DejaVu Sans Mono", "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 16px;
+  color: var(--fg);
+}
+
+.crt {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at center, #062a0c 0%, var(--bg) 75%);
+  text-shadow: 0 0 4px rgba(80, 255, 100, 0.55);
+  overflow: hidden;
+}
+
+.scanlines {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0, rgba(0,0,0,0.25) 2px, rgba(0,0,0,0) 4px);
+  z-index: 5;
+}
+.scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, transparent 0%, rgba(60,200,80,0.06) 50%, transparent 100%);
+  background-size: 100% 30%;
+  background-repeat: no-repeat;
+  animation: scan 8s linear infinite;
+}
+@keyframes scan {
+  0% { background-position: 0 -40vh; }
+  100% { background-position: 0 140vh; }
+}
+
+.status {
+  flex: 0 0 auto;
+  background: var(--fg);
+  color: #021204;
+  text-shadow: none;
+  padding: 2px 12px;
+  font-weight: bold;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.screen {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 16px 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.35;
+  scrollbar-color: var(--fg-dim) transparent;
+}
+
+.screen .line { min-height: 1.35em; }
+.screen .table { white-space: pre; overflow-x: auto; color: var(--fg-bright); }
+.screen .echo { color: var(--fg-bright); }
+.screen .dim { color: var(--fg-dim); }
+.screen .chefe { color: var(--cyan); }
+.screen .tarefa { color: var(--amber); }
+.screen .ok { color: var(--fg-bright); font-weight: bold; }
+.screen .erro { color: var(--red); }
+.screen .pista { color: var(--amber); }
+.screen .titulo { color: var(--fg-bright); font-weight: bold; }
+.screen .sqlmontado { color: var(--fg-bright); background: rgba(125,255,138,0.07); padding: 2px 6px; white-space: pre-wrap; }
+.screen .injetado { color: #021204; background: var(--amber); text-shadow: none; padding: 0 1px; }
+.screen .ascii { white-space: pre; color: var(--fg-bright); }
+
+.input-line {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 6px 16px 8px;
+  gap: 8px;
+}
+
+.prompt { color: var(--fg-bright); white-space: pre; }
+
+#cmd {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--fg-bright);
+  font: inherit;
+  text-shadow: inherit;
+  caret-color: var(--fg);
+  caret-shape: block;
+}
+
+.keyboard {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 16px;
+  border-top: 1px dashed var(--fg-dim);
+}
+.keyboard.hidden { display: none; }
+.keyboard button, .fkeys button {
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--fg-dim);
+  padding: 2px 8px;
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.keyboard button:hover, .fkeys button:hover { background: rgba(125,255,138,0.15); color: var(--fg-bright); }
+.keyboard .ctrl { border-color: var(--amber); color: var(--amber); }
+
+.fkeys {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 12px 8px;
+  border-top: 1px solid var(--fg-dim);
+  font-size: 14px;
+}
+.fkeys button { border: none; padding: 0 4px; }
+.fkeys b { background: var(--fg); color: #021204; text-shadow: none; padding: 0 3px; margin-right: 3px; }
+
+@media (max-width: 640px) {
+  body { font-size: 13px; }
+  .fkeys { font-size: 12px; }
+}
+
+/* ---------------- tela inicial (menu de casos) ---------------- */
+.home { display: none; }
+.crt.em-home .home {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px 28px 0;
+  animation: ligar 0.9s ease-out;
+}
+.crt.em-home .status,
+.crt.em-home .screen,
+.crt.em-home .keyboard,
+.crt.em-home .input-line,
+.crt.em-home .fkeys { display: none !important; }
+
+@keyframes ligar {
+  0% { opacity: 0; transform: scaleY(0.02); filter: brightness(3); }
+  45% { opacity: 1; transform: scaleY(0.02); }
+  70% { transform: scaleY(1); filter: brightness(1.6); }
+  100% { transform: scaleY(1); filter: brightness(1); }
+}
+
+.home-topo { text-align: center; }
+.home-logo {
+  margin: 0 auto;
+  display: inline-block;
+  text-align: left;
+  font-size: clamp(6px, 1.25vw, 14px);
+  line-height: 1.05;
+  color: var(--fg-bright);
+  text-shadow: 0 0 6px rgba(80,255,100,0.9), 0 0 18px rgba(80,255,100,0.35);
+  animation: tremer 6s infinite;
+}
+@keyframes tremer {
+  0%, 92%, 100% { transform: none; opacity: 1; }
+  93% { transform: translateX(2px); opacity: 0.8; }
+  94% { transform: translateX(-2px); }
+  95% { transform: none; opacity: 1; }
+}
+.home-sub {
+  margin-top: 8px;
+  letter-spacing: 0.18em;
+  font-size: 13px;
+  color: var(--fg-dim);
+}
+.home-agente {
+  margin: 12px 0 4px;
+  color: var(--amber);
+}
+.home-agente input {
+  font: inherit;
+  color: var(--fg-bright);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--amber);
+  outline: none;
+  width: 14ch;
+  text-shadow: inherit;
+  caret-color: var(--amber);
+}
+.home-agente .alerta { color: var(--red); animation: piscar 0.5s steps(2) 4; }
+.home-agente button, .home-rodape button, .dossie-acoes button {
+  font: inherit; background: transparent; border: none; cursor: pointer;
+  color: var(--fg); text-shadow: inherit; padding: 0 4px;
+}
+.home-agente button:hover, .home-rodape button:hover { color: var(--fg-bright); background: rgba(125,255,138,0.12); }
+
+.home-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(260px, 38%) 1fr;
+  gap: 18px;
+  margin-top: 10px;
+}
+.home-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 4px 2px 20px; }
+
+.caso-card {
+  font: inherit;
+  text-align: left;
+  color: var(--fg);
+  text-shadow: inherit;
+  background: rgba(10, 40, 14, 0.55);
+  border: 1px solid var(--fg-dim);
+  padding: 8px 12px;
+  cursor: pointer;
+  position: relative;
+}
+.caso-card .num { font-size: 12px; letter-spacing: 0.2em; color: var(--fg-dim); }
+.caso-card .tit { display: block; font-weight: bold; color: var(--fg-bright); margin: 2px 0; }
+.caso-card .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.caso-card .tag { color: var(--cyan); }
+.caso-card .situ { color: var(--amber); white-space: nowrap; }
+.caso-card.sel, .caso-card:hover { border-color: var(--fg-bright); background: rgba(40, 120, 50, 0.35); }
+.caso-card.sel::before {
+  content: "►";
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fg-bright);
+  animation: piscar 1s steps(2) infinite;
+}
+.caso-card.bloqueado { opacity: 0.55; border-style: dashed; }
+.caso-card.bloqueado .tit::after { content: "  [EM BREVE]"; color: var(--amber); font-weight: normal; font-size: 12px; }
+
+@keyframes piscar { 50% { opacity: 0; } }
+
+.home-dossie {
+  position: relative;
+  overflow-y: auto;
+  border: 1px solid var(--fg);
+  padding: 16px 20px;
+  background: rgba(4, 22, 7, 0.75);
+  box-shadow: inset 0 0 40px rgba(60, 200, 80, 0.08);
+}
+.home-dossie::before {
+  content: "ARQUIVO CONFIDENCIAL · DRCC";
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  padding: 0 8px;
+  background: var(--bg);
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--fg-dim);
+}
+.dossie-num { color: var(--fg-dim); letter-spacing: 0.2em; font-size: 13px; }
+.dossie-tit { margin: 4px 0 10px; font-size: 1.5em; color: var(--fg-bright); }
+.dossie-sinopse { white-space: normal; line-height: 1.45; margin: 0 0 14px; }
+.dossie-rotulo { color: var(--fg-dim); font-size: 13px; letter-spacing: 0.12em; margin-top: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { border: 1px solid var(--fg-dim); padding: 1px 7px; font-size: 13px; color: var(--fg-bright); }
+.barra { color: var(--fg-bright); letter-spacing: -0.05em; }
+.dossie-acoes { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+.dossie-acoes .abrir {
+  border: 1px solid var(--fg-bright);
+  padding: 6px 16px;
+  color: #021204;
+  background: var(--fg);
+  text-shadow: none;
+  font-weight: bold;
+}
+.dossie-acoes .abrir:hover { background: var(--fg-bright); }
+.dossie-acoes .abrir[disabled] { background: transparent; color: var(--fg-dim); border-style: dashed; cursor: not-allowed; }
+.carimbo {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  transform: rotate(-12deg);
+  border: 3px double var(--red);
+  color: var(--red);
+  padding: 4px 12px;
+  font-weight: bold;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 6px rgba(255, 80, 80, 0.6);
+  opacity: 0.85;
+}
+.carimbo.breve { border-color: var(--amber); color: var(--amber); text-shadow: 0 0 6px rgba(255, 200, 100, 0.5); }
+
+.home-rodape {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 10px 0 6px;
+  font-size: 13px;
+  color: var(--fg-dim);
+}
+.ticker {
+  margin: 0 -28px;
+  border-top: 1px solid var(--fg-dim);
+  background: var(--fg);
+  color: #021204;
+  text-shadow: none;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: bold;
+}
+.ticker-txt { display: inline-block; padding: 3px 0; padding-left: 100%; animation: rolar 60s linear infinite; }
+@keyframes rolar { to { transform: translateX(-100%); } }
+
+.home-modal {
+  position: absolute;
+  inset: 8% 10%;
+  z-index: 4;
+  background: rgba(2, 12, 3, 0.97);
+  border: 2px solid var(--fg);
+  padding: 18px 24px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  .home { padding: 12px 14px 0; }
+  .home-corpo { grid-template-columns: 1fr; }
+  .home-dossie { min-height: 260px; }
+  .ticker { margin: 0 -14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt.em-home .home, .home-logo, .ticker-txt, .caso-card.sel::before { animation: none; }
+}
