@@ -3,9 +3,9 @@
 //   2. Perseguição: ré menor, 132 BPM, bumbo e caixa, baixo em oitavas, lead em dente de serra.
 //   3. Frevo Digital: si bemol maior, 150 BPM, caixa de frevo, baixo nos tempos, "metais" em onda quadrada.
 //   4. Interrogatório: mi menor, 80 BPM, batida de coração, relógio, sinos soltos.
-//   5. Plantão da Madrugada: lo-fi, 72 BPM, acordes com sétima, swing e chiado de vinil.
+//   5. Plantão da Madrugada: lo-fi, 72 BPM, acordes com sétima, swing e chiado de vinil. É a trilha padrão.
 //   6. Jazz da Delegacia: dó menor, 120 BPM com swing, baixo caminhando, prato de condução,
-//      acordes de piano no contratempo e um trompete abafado. É a trilha padrão.
+//      acordes de piano no contratempo e um trompete abafado.
 // Também toca um jingle quando uma missão é cumprida.
 (function () {
   'use strict';
@@ -272,7 +272,7 @@
   };
 
   const TRILHAS = [T1, T2, T3, T4, T5, T6];
-  const PADRAO = 5; // Jazz da Delegacia, para quem nunca escolheu uma trilha
+  const PADRAO = 4; // Plantão da Madrugada, para quem nunca escolheu uma trilha
 
   function tique() {
     const tr = TRILHAS[atual];
