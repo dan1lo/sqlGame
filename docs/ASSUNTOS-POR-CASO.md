@@ -13,7 +13,7 @@ texto, então qualquer forma correta de escrever é aceita.
 |------|------|-----------|------|---------|----------|
 | 01 | Operação Borracha (Detran) | BD1 | Modelo ER, DDL e normalização | 24 | pronto |
 | 02 | Sexta-feira 13 no Banco XCorp | BD1 | SELECT e reconhecimento de INSERT/UPDATE/DELETE | 36 | pronto |
-| 03 | Pix em Dobro (CapivaraPay) | BD2 | transações, triggers, views, recursivas, procedimentos, OLAP | — | em produção |
+| 03 | Pix em Dobro (CapivaraPay) | BD2 | transações, triggers, views, recursivas, procedimentos, OLAP | 33 | pronto |
 | 04 | Operação Aspas (Loja Mandacaru) | Segurança | injeção de SQL e defesa | 18 | pronto |
 
 Tipos de missão:
@@ -61,26 +61,33 @@ consultas e, no fim, lê o que o script do invasor mudou nos dados.
 No capítulo 7 o foco é o aluno entender o que cada comando de modificação fez.
 Escrever modificações acontece só nas três missões de laboratório.
 
-## Caso 03: Pix em Dobro (BD2) — em produção
+## Caso 03: Pix em Dobro (BD2: o que acontece dentro do banco)
 
-**História.** Clientes da fintech CapivaraPay estão sacando o mesmo saldo duas
-vezes. Não há hacker: a falha é do próprio sistema. O aluno precisa achar,
-provar e consertar.
+**História.** A fintech CapivaraPay fechou novembro com R$ 39.600 a menos.
+Não houve invasão: dois Pix disparados no mesmo segundo leem o mesmo saldo e
+os dois são pagos (atualização perdida). O aluno acha a falha, prova, conserta
+e descobre que um tech lead sabia do bug e o explorou.
 
-Assuntos previstos:
+O banco deixa de ser só leitura: boa parte das missões é de laboratório
+(escrever transações, triggers, views, índices e procedimentos numa cópia).
 
-- transações (`BEGIN`, `COMMIT`, `ROLLBACK`) e propriedades ACID
-- concorrência: o saque duplo como condição de corrida
-- restrições (`CHECK`, `NOT NULL`, `UNIQUE`, FK) como defesa
-- triggers
-- views
-- `GRANT` / `REVOKE` (como reconhecimento: o SQLite não tem usuários)
-- índices e plano de execução (`EXPLAIN QUERY PLAN`)
-- funções de janela (`ROW_NUMBER`, `SUM() OVER`, `LAG`)
-- consultas recursivas (`WITH RECURSIVE`, ex.: seguir uma cadeia de transferências)
-- funções e procedimentos (simulados: o SQLite não tem stored procedures)
-- OLAP: agregações por várias dimensões, subtotais
+| Cap. | Título | Assuntos |
+|------|--------|----------|
+| 1 | Dinheiro em dobro | revisão (`WHERE`, `GROUP BY`/`HAVING`); reconhecer um problema de concorrência |
+| 2 | Tudo ou nada | ACID; `BEGIN`/`COMMIT` numa transferência; `ROLLBACK` de um `UPDATE` sem `WHERE` |
+| 3 | Dois cliques ao mesmo tempo | atualização perdida, leitura suja (linhas do tempo); débito atômico `UPDATE ... WHERE saldo >= x`; níveis de isolamento |
+| 4 | O banco diz não | `CHECK`, `NOT NULL`, `PRIMARY KEY`, `UNIQUE` e idempotência |
+| 5 | O dedo-duro do banco | trigger `AFTER` de auditoria (`OLD`/`NEW`); trigger `BEFORE` com `RAISE(ABORT)` |
+| 6 | O que a juíza pode ver | `CREATE VIEW`; `GRANT`/`REVOKE` e menor privilégio (leitura) |
+| 7 | O relatório lento | `EXPLAIN QUERY PLAN`, `CREATE INDEX`, custo dos índices |
+| 8 | A assinatura do golpe | funções de janela: `LAG`, `PARTITION BY`, `RANK` |
+| 9 | Siga o dinheiro, de novo | `WITH RECURSIVE` seguindo uma cadeia de repasses |
+| 10 | Rotinas do banco | função no `SELECT` (máscara de CPF/LGPD); procedimentos: ler, chamar (`CALL`) e escrever (`CREATE PROCEDURE`) |
+| 11 | O cubo e o chamado | OLAP: agrupar por duas dimensões, tabela cruzada com `CASE`, `ROLLUP`/`CUBE` (leitura); `JOIN` final |
 
+Limitações do SQLite que viraram leitura ou simulação: usuários e `GRANT`,
+níveis de isolamento configuráveis, `ROLLUP`/`CUBE` e stored procedures
+(simuladas: sequência de comandos sem `IF`/`LOOP`, executada tudo-ou-nada).
 Fica de fora, de propósito: álgebra relacional, teoria formal e JDBC/ODBC.
 
 ## Caso 04: Operação Aspas (Segurança: injeção de SQL)
