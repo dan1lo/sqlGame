@@ -197,6 +197,7 @@ Procure ações que mencionem 'rsantos' no texto.`,
     pista: 'Na véspera, às 23:58, dfarias ALTEROU A SENHA de rsantos. Há alguém de dentro!',
     sucesso: `Na véspera, às 23:58, dfarias trocou a senha da conta do Roberto.
 Três horas depois, o invasor entrou com essa conta. Temos alguém de DENTRO.
+(E se já tinha a senha, por que tentou admin e root antes? Guarde a pergunta.)
 Capítulo 2 concluído. Agora vamos atrás do dinheiro.`,
   },
 
@@ -312,8 +313,9 @@ mas não esqueça dela.`,
       'Estrutura: SELECT ip, COUNT(*) FROM acessos WHERE ... GROUP BY ip HAVING ...',
       'SELECT ip, COUNT(*) FROM acessos WHERE sucesso = 0 GROUP BY ip HAVING COUNT(*) >= 3',
     ],
-    pista: 'O IP 45.83.91.20 falhou 6 vezes: ataque de força bruta.',
-    sucesso: `Seis falhas do mesmo IP. Ataque de força bruta confirmado.
+    pista: 'O IP 45.83.91.20 falhou 6 vezes: 5 logins errados e uma tentativa de apagar os logs.',
+    sucesso: `Seis falhas do mesmo IP: cinco logins errados em sequência (força bruta)
+e uma tentativa de apagar os logs.
 Capítulo 4 concluído. Hora de descobrir ONDE está esse IP.`,
   },
 
@@ -361,6 +363,8 @@ A conta_destino da transferência é a conta de um cliente.`,
     ],
     pista: 'Contas laranja: Juliana Prado (Florianópolis, cliente desde 29/10) e DIEGO FARIAS (Recife).',
     sucesso: `Juliana Prado, de Florianópolis, abriu a conta duas semanas antes do golpe.
+O IP que vazou também é de Florianópolis, mas não é dela: a operadora diz que é de
+outro endereço, e ela não está no cadastro de hackers.
 E Diego Farias... esse nome não é estranho. Mas espere: eram TRÊS contas.
 Por que só apareceram duas?`,
   },
@@ -612,7 +616,9 @@ Errou? Digite RESETAR para voltar a cópia ao original.`,
       "UPDATE clientes SET saldo = saldo + 19700 WHERE conta = '9011-5'",
     ],
     pista: 'Saldo da Sofia restaurado no laboratório: R$ 279.700.',
-    sucesso: `Saldo de volta ao que era antes do ataque. O banco vai repetir isso para as outras contas.`,
+    sucesso: `Saldo de volta ao que era antes do ataque. O banco vai repetir isso para as outras contas.
+Num banco de verdade, o débito na conta da Juliana entra junto, na MESMA transação:
+ou as duas coisas acontecem, ou nenhuma. Isso é assunto do Caso 03.`,
   },
   {
     cap: 7, lab: true, titulo: 'Limpando o ruído', conceito: 'UPDATE e DELETE',
@@ -651,6 +657,8 @@ const EPILOGO = `
   * DIEGO FARIAS (dfarias) - preso em Recife.
     Trocou a senha de um ex-funcionário, recebeu R$ 18.900 e tentou
     apagar os logs. Conheceu a Lívia num fórum de hackers.
+    As tentativas com admin e root foram cortina de fumaça, para
+    o ataque parecer coisa de fora.
 
   * JULIANA PRADO - abriu a conta 7781-2 a pedido da Lívia,
     em troca de R$ 2.000. Vai responder como laranja.
@@ -667,12 +675,12 @@ const EPILOGO = `
 =================================================================
 `;
 
-const INTRO = `Sexta-feira, 13 de novembro de 2026. 07h40.
+const INTRO = `Sexta-feira, 13 de novembro de 2026. 08h40.
 O telefone da DRCC toca: o Banco XCorp acordou com R$ 116 mil a menos.
 Nenhum alarme disparou. Ninguém viu nada. Mas bancos guardam registro de tudo,
 e tudo está num banco de dados.
 
-Você foi escalado(a) para o caso. Sua arma é o SQL.`;
+O caso agora é seu. Sua arma é o SQL.`;
 
 window.SQLGAME_CASOS = window.SQLGAME_CASOS || {};
 window.SQLGAME_CASOS['02'] = Object.assign(window.SQLGAME_CASOS['02'] || {}, {

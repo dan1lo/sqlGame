@@ -30,7 +30,7 @@ window.SQLGAME_GUIA = {
   'Chave estrangeira': `Chave estrangeira (FK): coluna que guarda a PK de OUTRA tabela.
   É assim que as tabelas se ligam.
 
-    dono_id INTEGER REFERENCES pessoas(id)
+    pessoa_id INTEGER REFERENCES pessoas(id)
 
   Em 1:N, a FK fica no lado N: cada veículo diz quem é o dono.`,
   'Relação N:N': `Muitos para muitos não cabe numa FK só. A solução é uma
@@ -91,7 +91,7 @@ window.SQLGAME_GUIA = {
     DELETE FROM acessos WHERE usuario = 'tlins' AND sucesso = 0;
 
   CUIDADO: sem WHERE, o comando vale para a tabela INTEIRA.
-  Dica de perito: rode antes um SELECT com o mesmo WHERE.`,
+  Dica de perícia: rode antes um SELECT com o mesmo WHERE.`,
   'EXCEPT e INTERSECT': `Comparam o resultado de duas consultas (mesmas colunas):
     A EXCEPT B     linhas que estão em A e não estão em B
     A INTERSECT B  linhas que estão nas duas
@@ -148,7 +148,7 @@ window.SQLGAME_GUIA = {
   'Views': `View: uma consulta guardada com nome, usada como se fosse tabela.
 
     CREATE VIEW vw_pix_suspeitos AS
-      SELECT id, conta_origem, valor FROM pix WHERE canal = 'api';
+      SELECT id, conta_origem_id, valor FROM pix WHERE canal = 'api';
 
     SELECT * FROM vw_pix_suspeitos;
     DROP VIEW vw_pix_suspeitos;
@@ -164,8 +164,8 @@ window.SQLGAME_GUIA = {
   Menor privilégio: cada usuário só com o que precisa.`,
   'Índices': `Índice: estrutura auxiliar para achar linhas sem ler a tabela inteira.
 
-    CREATE INDEX idx_pix_destino ON pix (conta_destino);
-    EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino = 50;
+    CREATE INDEX idx_pix_destino ON pix (conta_destino_id);
+    EXPLAIN QUERY PLAN SELECT * FROM pix WHERE conta_destino_id = 50;
       SCAN pix                    → lê tudo
       SEARCH pix USING INDEX ...  → vai direto
 
@@ -183,8 +183,8 @@ window.SQLGAME_GUIA = {
     WITH RECURSIVE cadeia(conta, nivel) AS (
       SELECT 50, 0                                -- começo
       UNION
-      SELECT r.para_conta, c.nivel + 1            -- próximo passo
-      FROM repasses r JOIN cadeia c ON r.de_conta = c.conta
+      SELECT r.conta_destino_id, c.nivel + 1            -- próximo passo
+      FROM repasses r JOIN cadeia c ON r.conta_origem_id = c.conta
     )
     SELECT * FROM cadeia;
 

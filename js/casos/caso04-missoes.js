@@ -1,5 +1,5 @@
 // Missões do Caso 04 — "Operação Aspas" (SQL Injection).
-// Recomendado depois do Caso 01. Mistura três tipos de missão:
+// Último caso da trilha (depois dos Casos 01 a 03). Mistura três tipos de missão:
 //   tipo 'sql'     (padrão) o aluno escreve um SELECT, igual ao Caso 01
 //   tipo 'form'    o aluno preenche um formulário do site vulnerável (comando FORM)
 //                  e o jogo mostra a consulta que o servidor montou
@@ -16,7 +16,7 @@
     campos: ['login', 'senha'],
     template: "SELECT id, login, perfil FROM usuarios WHERE login = '{login}' AND senha = '{senha}'",
     tela: (res) => res.values.length
-      ? `ACESSO LIBERADO. Bem-vindo(a), ${res.values[0][1]} (perfil: ${res.values[0][2]}).`
+      ? `ACESSO LIBERADO. Olá, ${res.values[0][1]} (perfil: ${res.values[0][2]}).`
       : 'Usuário ou senha inválidos.',
   };
   const LOGIN_CORRIGIDO = Object.assign({}, LOGIN, {
@@ -56,12 +56,12 @@ Comece pelo óbvio: quando o servidor quebra, ele grava status 500.`,
       tarefa: 'Mostre as requisições com status igual a 500.',
       resposta: 'SELECT * FROM requisicoes WHERE status = 500',
       dicas: [
-        'Filtro simples por número, como no Caso 01.',
+        'Filtro simples por número, como no Caso 02.',
         'Estrutura: SELECT * FROM requisicoes WHERE status = ...',
         'SELECT * FROM requisicoes WHERE status = 500',
       ],
       pista: 'Os erros 500 acontecem quando alguém digita uma aspa simples (\') nos campos.',
-      sucesso: `Olhe a coluna valor: quase todos os erros têm uma aspa simples (').
+      sucesso: `Olhe a coluna valor: todos os erros têm uma aspa simples (').
 Até um cliente comum que buscou "fone à prova d'água" derrubou a página.
 Isso não é normal. Um site bem feito aceita aspas sem quebrar.`,
     },
@@ -425,7 +425,7 @@ e comprou um cabo USB... do mesmo IP. Um dia depois, voltou como Apóstrofo.`,
 =================================================================
 `;
 
-  const INTRO = `Quarta-feira, 3 de dezembro de 2026. 09h10.
+  const INTRO = `Quinta-feira, 3 de dezembro de 2026. 09h10.
 Uma lista com 12 logins e senhas de clientes da Loja Mandacaru apareceu à venda
 num fórum, assinada por "Apóstrofo". A loja jura que ninguém invadiu os servidores.
 Você vai provar que invadiram, mostrar COMO, e ajudar a fechar a porta.

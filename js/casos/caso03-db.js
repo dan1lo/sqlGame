@@ -51,18 +51,18 @@ INSERT INTO contas VALUES
  (35,'Caio Lustosa','165.515.815-85','Recife',0,'ativa','2026-08-22'),
  (36,'Débora Quintas','084.244.524-16','Caruaru',0,'ativa','2026-08-23'),
  (37,'Marcos Teodoro','003.973.233-47','Jaboatão',0,'ativa','2026-08-24'),
- (50,'Lúcio Brandão','950.450.450-50','Recife',310.0,'ativa','2026-08-06'),
- (51,'Simone Freitas','869.179.159-81','Olinda',145.5,'ativa','2026-08-07'),
- (52,'Ronaldo Esteves','788.908.868-12','Recife',92.0,'ativa','2026-08-08'),
- (55,'Pagfácil Intermediações','545.095.995-05','Recife',48.0,'ativa','2026-08-02'),
- (58,'Norte Sul Serviços Digitais','302.282.122-98','Recife',1210.0,'ativa','2026-08-05'),
+ (50,'Lúcio Brandão','950.450.450-50','Recife',800.0,'ativa','2026-08-16'),
+ (51,'Simone Freitas','869.179.159-81','Olinda',1200.0,'ativa','2026-08-16'),
+ (52,'Ronaldo Esteves','788.908.868-12','Recife',0.0,'ativa','2026-08-17'),
+ (55,'Pagfácil Intermediações','545.095.995-05','Recife',1000.0,'ativa','2026-08-15'),
+ (58,'Norte Sul Serviços Digitais','302.282.122-98','Recife',1210.0,'ativa','2026-08-15'),
  (60,'HV Consultoria em Sistemas','071.385.904-62','Recife',86400.0,'ativa','2026-07-07');
 
 CREATE TABLE pix (
   id INTEGER PRIMARY KEY,
   id_requisicao TEXT,
-  conta_origem INTEGER REFERENCES contas(id),
-  conta_destino INTEGER REFERENCES contas(id),
+  conta_origem_id INTEGER REFERENCES contas(id),
+  conta_destino_id INTEGER REFERENCES contas(id),
   valor REAL,
   momento TEXT,
   canal TEXT,
@@ -75,7 +75,7 @@ SELECT i,
   (i * 13) % 30 + 1,
   (((i * 13) % 30) + 1 + (i % 28)) % 30 + 1,
   ((i * 37) % 900) + 10 + (i % 2) * 0.5,
-  datetime('2026-09-01', '+' || (i % 91) || ' days', '+' || ((i * 97) % 86400) || ' seconds'),
+  datetime('2026-09-01', '+' || (i % 82) || ' days', '+' || ((i * 97) % 86400) || ' seconds'),
   CASE WHEN i % 10 = 0 THEN 'api' WHEN i % 10 <= 6 THEN 'app' ELSE 'web' END,
   'concluido'
 FROM n;
@@ -125,8 +125,8 @@ INSERT INTO pix VALUES
 
 CREATE TABLE repasses (
   id INTEGER PRIMARY KEY,
-  de_conta INTEGER REFERENCES contas(id),
-  para_conta INTEGER REFERENCES contas(id),
+  conta_origem_id INTEGER REFERENCES contas(id),
+  conta_destino_id INTEGER REFERENCES contas(id),
   valor REAL,
   momento TEXT
 );
@@ -138,7 +138,7 @@ INSERT INTO repasses VALUES
  (5,58,60,6000,'2026-09-28 10:00:00'),
  (6,50,55,10600,'2026-11-01 08:00:00'),
  (7,51,55,10000,'2026-10-25 08:00:00'),
- (8,52,58,13000,'2026-10-18 08:00:00'),
+ (8,52,58,5000,'2026-10-18 08:00:00'),
  (9,55,58,20000,'2026-11-02 09:30:00'),
  (10,58,60,30000,'2026-11-03 10:00:00'),
  (11,50,55,9000,'2026-11-19 08:00:00'),
@@ -201,7 +201,7 @@ INSERT INTO funcionarios VALUES
  (2,'Heitor Vasconcelos','hvasconcelos','071.385.904-62','Tech Lead','Pagamentos'),
  (3,'Igor Bezerra','ibezerra','657.087.027-93','Desenvolvedor Back-end','Pagamentos'),
  (4,'Bruna Lins','blins','576.816.736-24','Estagiária de QA','Qualidade'),
- (5,'Renata Siqueira','rsiqueira','495.545.445-55','Analista Antifraude','Risco'),
+ (5,'Patrícia Nóbrega','pnobrega','495.545.445-55','Analista Antifraude','Risco'),
  (6,'Paula Arcoverde','parcoverde','414.274.154-86','Desenvolvedora Mobile','App');
 
 CREATE TABLE chamados (
@@ -218,8 +218,8 @@ INSERT INTO chamados VALUES
  (4402,'2026-07-28','parcoverde','Ícone do Pix desalinhado no Android 15','fechado','parcoverde','2026-07-29','Corrigido na versão 3.8.1.'),
  (4438,'2026-08-03','ibezerra','Timeout na consulta de chaves Pix','fechado','ibezerra','2026-08-06','Aumentado o pool de conexões.'),
  (4471,'2026-08-11','blins','Dois toques rápidos em Pagar enviam o Pix duas vezes e o saldo só cai uma','fechado','hvasconcelos','2026-08-14','Não reproduzível. Fechando.'),
- (4502,'2026-08-25','rsiqueira','Revisar limite noturno de Pix','fechado','mtavares','2026-09-02','Limite ajustado para R$ 1.000.'),
- (4630,'2026-10-02','rsiqueira','Contas novas zerando o saldo com Pix em pares pela API','fechado','hvasconcelos','2026-10-03','Comportamento esperado do cliente.'),
+ (4502,'2026-08-25','pnobrega','Revisar limite noturno de Pix','fechado','mtavares','2026-09-02','Limite noturno ajustado para R$ 10.000.'),
+ (4630,'2026-10-02','pnobrega','Contas novas zerando o saldo com Pix em pares pela API','fechado','hvasconcelos','2026-10-03','Comportamento esperado do cliente.'),
  (4688,'2026-10-20','parcoverde','Modo escuro na tela de comprovante','aberto',NULL,NULL,NULL),
  (4731,'2026-11-23','mtavares','URGENTE: diferença de caixa de R$ 39.600 no fechamento','aberto',NULL,NULL,NULL);
 

@@ -26,14 +26,14 @@
                             └────────────┘           └────────────┘`;
 
   const DIAGRAMA_COMPLETO = `
-   ┌────────────┐ 1       N ┌──────────────┐ 1       N ┌────────────────┐
-   │  PESSOA    │───────────│  VEICULO     │───────────│   MULTA        │
-   │ id    (PK) │  possui   │ id      (PK) │  recebe   │ id        (PK) │
-   │ nome       │           │ placa        │           │ data           │
-   │ cidade     │           │ modelo       │           │ infracao       │
-   └────────────┘           │ dono_id (FK) │           │ valor          │
-                            └──────────────┘           │ veiculo_id(FK) │
-                                                       └────────────────┘`;
+   ┌────────────┐ 1       N ┌────────────────┐ 1       N ┌────────────────┐
+   │  PESSOA    │───────────│  VEICULO       │───────────│   MULTA        │
+   │ id    (PK) │  possui   │ id        (PK) │  recebe   │ id        (PK) │
+   │ nome       │           │ placa          │           │ data           │
+   │ cidade     │           │ modelo         │           │ infracao       │
+   └────────────┘           │ pessoa_id (FK) │           │ valor          │
+                            └────────────────┘           │ veiculo_id(FK) │
+                                                         └────────────────┘`;
 
   const CAPITULOS = [
     { n: 1, titulo: 'Primeiro dia na DRCC', patente: 'Recruta' },
@@ -48,7 +48,7 @@
     // ---------------- CAPÍTULO 1 ----------------
     {
       cap: 1, titulo: 'Abrindo uma tabela', conceito: 'SELECT *',
-      briefing: `Bem-vindo(a) à DRCC, a Divisão de Repressão a Crimes Cibernéticos.
+      briefing: `Boas-vindas à DRCC, a Divisão de Repressão a Crimes Cibernéticos.
 Sou a delegada Iara Coutinho. Seu primeiro caso: o Detran do Vale do Mandacaru
 desconfia que alguém mexeu no banco de dados deles. Antes de investigar,
 você precisa saber como um banco é organizado.
@@ -168,19 +168,19 @@ Digite  ESTRUTURA veiculos  e confira.`,
       tarefa: 'No relacionamento PESSOA 1:N VEICULO, onde fica a chave estrangeira? Responda A, B, C ou D.',
       opcoes: {
         A: 'Em pessoas, numa coluna veiculo_id.',
-        B: 'Em veiculos, numa coluna dono_id que guarda o id da pessoa.',
+        B: 'Em veiculos, numa coluna pessoa_id que guarda o id da pessoa.',
         C: 'Nas duas tabelas ao mesmo tempo.',
         D: 'Numa tabela nova, só para isso.',
       },
       correta: 'B',
       porque: {
         A: 'Em pessoas não caberia: uma pessoa com 3 carros precisaria de 3 colunas veiculo_id. Por isso a FK vai no lado N.',
-        B: 'Isso. A FK vai no lado N: cada veículo diz quem é o dono (dono_id → pessoas.id).',
+        B: 'Isso. A FK vai no lado N: cada veículo diz quem é o dono (pessoa_id → pessoas.id).',
         C: 'Uma só basta, e duas criariam informação repetida que pode ficar contraditória.',
         D: 'Tabela nova só é preciso em relacionamentos N:N. Este é 1:N.',
       },
       dicas: ['A FK vai no lado do "muitos" (N).', 'Quem tem muitos: pessoa ou veículo?', 'Resposta: B'],
-      pista: 'Em 1:N, a chave estrangeira (FK) fica do lado N. Ex.: veiculos.dono_id → pessoas.id.',
+      pista: 'Em 1:N, a chave estrangeira (FK) fica do lado N. Ex.: veiculos.pessoa_id → pessoas.id.',
       sucesso: `Regra de ouro: em 1:N, a FK mora no lado N. Por isso multas tem veiculo_id.`,
     },
     {
@@ -206,31 +206,32 @@ Digite  ESTRUTURA transferencias  para ver como o Detran resolveu isso.`,
       pista: 'N:N vira uma tabela associativa com FK para os dois lados (ex.: transferencias).',
       sucesso: `Isso. Veja como fica:
 
-   ┌────────┐ 1    N ┌──────────────────┐ N    1 ┌─────────┐
-   │ PESSOA │────────│  TRANSFERENCIA   │────────│ VEICULO │
-   └────────┘        │ de_id      (FK)  │        └─────────┘
-                     │ para_id    (FK)  │
-                     │ veiculo_id (FK)  │
-                     │ data             │
-                     └──────────────────┘`,
+   ┌────────┐ 1    N ┌────────────────────────┐ N    1 ┌─────────┐
+   │ PESSOA │────────│  TRANSFERENCIA         │────────│ VEICULO │
+   └────────┘        │ pessoa_origem_id  (FK) │        └─────────┘
+                     │ pessoa_destino_id (FK) │
+                     │ veiculo_id        (FK) │
+                     │ data                   │
+                     └────────────────────────┘`,
     },
     {
       cap: 2, tipo: 'escolha', titulo: 'Desenhe você', conceito: 'Modelo ER',
       briefing: `O Detran quer guardar também QUEM aplicou cada multa. Regras:
-  - um agente de trânsito aplica MUITAS multas;
-  - cada multa é aplicada por UM agente.`,
+  - um funcionário (agente de trânsito) aplica MUITAS multas;
+  - cada multa é aplicada por UM funcionário.
+Os agentes já estão na tabela funcionarios.`,
       tarefa: 'Qual diagrama representa isso, e onde fica a FK? Responda A, B, C ou D.',
       opcoes: {
-        A: 'AGENTE 1 ──aplica── N MULTA, com agente_id (FK) em multas',
-        B: 'AGENTE N ──aplica── N MULTA, com tabela associativa agente_multa',
-        C: 'AGENTE 1 ──aplica── 1 MULTA, com multa_id (FK) em agentes',
-        D: 'AGENTE 1 ──aplica── N MULTA, com multa_id (FK) em agentes',
+        A: 'FUNCIONARIO 1 ──aplica── N MULTA, com funcionario_id (FK) em multas',
+        B: 'FUNCIONARIO N ──aplica── N MULTA, com tabela associativa funcionario_multa',
+        C: 'FUNCIONARIO 1 ──aplica── 1 MULTA, com multa_id (FK) em funcionarios',
+        D: 'FUNCIONARIO 1 ──aplica── N MULTA, com multa_id (FK) em funcionarios',
       },
       correta: 'A',
       porque: {
-        A: 'Isso. 1:N, e a FK fica do lado N (multas.agente_id).',
-        B: 'Cada multa tem UM agente só, então não é N:N.',
-        C: 'Um agente aplica muitas multas, não uma.',
+        A: 'Isso. 1:N, e a FK fica do lado N (multas.funcionario_id).',
+        B: 'Cada multa tem UM funcionário só, então não é N:N.',
+        C: 'Um funcionário aplica muitas multas, não uma.',
         D: 'A cardinalidade está certa, mas a FK está do lado errado: ela vai no lado N.',
       },
       dicas: ['Primeiro a cardinalidade, depois a regra da FK.', 'É 1:N. E a FK vai no lado...', 'Resposta: A'],
@@ -288,21 +289,21 @@ com isento = 1. Quem criou isso, e por quê? Guarde a pergunta.`,
       id INTEGER PRIMARY KEY,
       placa TEXT UNIQUE,
       ...
-      dono_id INTEGER REFERENCES pessoas(id)
+      pessoa_id INTEGER REFERENCES pessoas(id)
     )`,
-      tarefa: 'O que significa  dono_id INTEGER REFERENCES pessoas(id) ? Responda A, B, C ou D.',
+      tarefa: 'O que significa  pessoa_id INTEGER REFERENCES pessoas(id) ? Responda A, B, C ou D.',
       opcoes: {
-        A: 'dono_id é um número inteiro que aponta para o id de uma pessoa: é a chave estrangeira.',
-        B: 'dono_id é a chave primária de veiculos.',
-        C: 'dono_id copia automaticamente o nome da pessoa.',
-        D: 'dono_id não pode se repetir.',
+        A: 'pessoa_id é um número inteiro que aponta para o id de uma pessoa: é a chave estrangeira.',
+        B: 'pessoa_id é a chave primária de veiculos.',
+        C: 'pessoa_id copia automaticamente o nome da pessoa.',
+        D: 'pessoa_id não pode se repetir.',
       },
       correta: 'A',
       porque: {
         A: 'Isso. INTEGER é o tipo; REFERENCES pessoas(id) declara a FK, a seta do diagrama ER.',
-        B: 'A PK é o id (PRIMARY KEY). dono_id é FK.',
+        B: 'A PK é o id (PRIMARY KEY). pessoa_id é FK.',
         C: 'A FK guarda só o id. O nome continua na tabela pessoas: nada de repetir dados.',
-        D: 'Quem não repete é a placa (UNIQUE). Uma pessoa pode ter vários carros, então dono_id repete.',
+        D: 'Quem não repete é a placa (UNIQUE). Uma pessoa pode ter vários carros, então pessoa_id repete.',
       },
       dicas: ['REFERENCES = faz referência a.', 'É a seta (FK) do diagrama.', 'Resposta: A'],
       pista: 'PRIMARY KEY, UNIQUE e REFERENCES são declarados no CREATE TABLE.',
@@ -365,21 +366,21 @@ Errou? Digite RESETAR para voltar a cópia ao original.`,
       labSetup: 'CREATE TABLE apreensoes (id INTEGER PRIMARY KEY, veiculo_id INTEGER REFERENCES veiculos(id), data TEXT, motivo TEXT)',
       briefing: `Esqueceram de um detalhe: a apreensão também precisa dizer QUAL funcionário a fez.
 A tabela apreensoes já existe aqui no laboratório. Não apague: altere.`,
-      tarefa: 'Acrescente em apreensoes a coluna agente_id (inteiro), como FK para funcionarios.id.',
-      exemplo: 'ALTER TABLE apreensoes ADD COLUMN agente_id INTEGER REFERENCES funcionarios(id)',
+      tarefa: 'Acrescente em apreensoes a coluna funcionario_id (inteiro), como FK para funcionarios.id.',
+      exemplo: 'ALTER TABLE apreensoes ADD COLUMN funcionario_id INTEGER REFERENCES funcionarios(id)',
       verificar: ({ run }) => {
         const cols = colunas(run, 'apreensoes');
         if (!cols.length) return nao('A tabela apreensoes sumiu! Digite RESETAR.');
-        if (!cols.some((c) => c.nome === 'agente_id')) return nao('A coluna agente_id ainda não existe.');
-        if (!fks(run, 'apreensoes').some((f) => f.de === 'agente_id' && f.tabela === 'funcionarios')) {
-          return nao('agente_id precisa apontar para funcionarios: ... REFERENCES funcionarios(id). RESETAR e tente de novo.');
+        if (!cols.some((c) => c.nome === 'funcionario_id')) return nao('A coluna funcionario_id ainda não existe.');
+        if (!fks(run, 'apreensoes').some((f) => f.de === 'funcionario_id' && f.tabela === 'funcionarios')) {
+          return nao('funcionario_id precisa apontar para funcionarios: ... REFERENCES funcionarios(id). RESETAR e tente de novo.');
         }
         return ok;
       },
       dicas: [
         'É o mesmo comando que o suspeito usou em veiculos.',
         'ALTER TABLE tabela ADD COLUMN coluna tipo REFERENCES outra(id)',
-        'ALTER TABLE apreensoes ADD COLUMN agente_id INTEGER REFERENCES funcionarios(id)',
+        'ALTER TABLE apreensoes ADD COLUMN funcionario_id INTEGER REFERENCES funcionarios(id)',
       ],
       pista: null,
       sucesso: `Feito, sem perder nada do que já existia. Por isso ALTER e não um CREATE de novo.`,
@@ -477,15 +478,16 @@ Uma tabela assim causa problemas. Vamos achar cada um.`,
       },
       correta: 'B',
       porque: {
-        A: 'A tabela transferencias diz que o Rogério só comprou o carro em 2026. Em 2024 o dono era a Luciana.',
-        B: 'Isso. Quando o mesmo fato (quem é o dono) fica repetido, basta mudar UMA linha para o banco se contradizer. Aqui, alguém mudou de propósito.',
+        A: 'Se fosse venda, estaria em transferencias. Lá o Rogério só compra o carro em 2026; em 2024 a dona era a Luciana.',
+        B: 'Isso. Quando o mesmo fato (quem é o dono) fica repetido, basta UMA linha divergir para o banco se contradizer. E qual das duas está certa? A planilha não tem como dizer.',
         C: 'Essa anomalia existe nessa planilha também, mas não é o que as linhas 3 e 4 mostram.',
         D: 'A placa está certa nas duas. O que diverge é o dono.',
       },
       dicas: ['O mesmo fato aparece em várias linhas. O que acontece se só uma for alterada?', 'Atualizar uma cópia e esquecer as outras.', 'Resposta: B'],
-      pista: 'Planilha adulterada: a linha 4 põe ROGÉRIO PAIVA como dono do QRT4E21 em 2024, antes de ele comprar.',
-      sucesso: `E o nome Rogério Paiva aparece onde não devia. Anote. Numa tabela normalizada,
-o dono fica em UM lugar só, e esse truque não passaria despercebido.`,
+      pista: 'Planilha contraditória: a linha 4 liga ROGÉRIO PAIVA ao QRT4E21 já em 2024, dois anos antes da compra oficial (2026).',
+      sucesso: `E o nome Rogério Paiva aparece ligado ao carro dois anos antes de comprá-lo.
+Talvez a Luciana fosse dona só no papel. Anote. Numa tabela normalizada o dono fica
+em UM lugar só, e a contradição apareceria na hora.`,
     },
     {
       cap: 5, tipo: 'escolha', titulo: 'Segunda e terceira formas normais', conceito: 'Formas normais',
@@ -544,7 +546,7 @@ Sintaxe de PK composta:  PRIMARY KEY (coluna1, coluna2)  no fim da lista.`,
       opcoes: {
         A: 'planilha(placa, modelo, dono, telefones, cidade, multa, valor)',
         B: 'veiculos(placa, modelo, dono, telefone1, telefone2) e multas(placa, modelo, dono, data, valor)',
-        C: 'pessoas(id, nome, cidade), telefones(pessoa_id, telefone), veiculos(id, placa, modelo, dono_id) e multas(id, veiculo_id, data, infracao, valor)',
+        C: 'pessoas(id, nome, cidade), telefones(pessoa_id, telefone), veiculos(id, placa, modelo, pessoa_id) e multas(id, veiculo_id, data, infracao, valor)',
         D: 'Uma tabela por multa.',
       },
       correta: 'C',
@@ -569,8 +571,10 @@ Abra a tabela e procure o ALTER TABLE.`,
       dicas: ['Como antes.', 'SELECT * FROM ...', 'SELECT * FROM log_comandos'],
       pista: 'Em 20/09 às 23:31, o usuário wpaiva executou o ALTER TABLE. E, logo depois, vários outros comandos.',
       sucesso: `20/09, 23:31: usuário wpaiva, ALTER TABLE veiculos ADD COLUMN isento.
-E depois dele vêm UPDATE, DELETE, INSERT... Isso é DML: você vai aprender a ler no
-próximo caso. Por ora, quem é wpaiva? Abra a tabela funcionarios.`,
+E depois dele vêm UPDATE, DELETE, INSERT e um procedimento trocado (quitar_multa).
+Repare: depois disso, toda multa nova desses carros é "quitada" pelo usuário sistema.
+Ler comandos de dados (DML) é assunto do próximo caso. Por ora, quem é wpaiva?
+Abra a tabela funcionarios.`,
     },
     {
       cap: 6, tipo: 'escolha', titulo: 'Quem mexeu?', conceito: 'Chave estrangeira',
@@ -579,23 +583,25 @@ juntou no dossiê (PISTAS).`,
       tarefa: 'Quem alterou a estrutura do banco, e o que o liga aos carros "isentos"? Responda A, B, C ou D.',
       opcoes: {
         A: 'Cristina Barros, agente de trânsito, porque aplicou multas nesses carros.',
-        B: 'Wellington Paiva (wpaiva), analista de TI. Rogério Paiva, que aparece na planilha adulterada como dono do QRT4E21, tem o mesmo sobrenome.',
+        B: 'Wellington Paiva (wpaiva), analista de TI. Rogério Paiva, dono do QRT4E21, tem o mesmo sobrenome.',
         C: 'Samara Queiroz, atendente, porque alterou a cidade de uma pessoa.',
         D: 'O usuário "sistema", por um erro automático.',
       },
       correta: 'B',
       porque: {
         A: 'Aplicar multa é o trabalho dela. O ALTER TABLE foi de wpaiva.',
-        B: 'Isso. wpaiva = Wellington Paiva. A coluna isento protege carros ligados ao Rogério Paiva.',
-        C: 'O UPDATE dela (14:25) é um atendimento normal, de dia. O ALTER foi às 23:31, por wpaiva.',
+        B: 'Isso. wpaiva = Wellington Paiva. Um dos carros isentos é do Rogério Paiva, e os outros dois levam multa no Recife, longe de onde os donos moram (Arcoverde e Salgueiro): placas clonadas.',
+        C: 'O UPDATE dela (14:25) é um atendimento do plantão de fim de semana, à tarde. O ALTER foi às 23:31, por wpaiva.',
         D: 'O usuário sistema só rodou o pagamento de uma multa, no dia anterior.',
       },
       dicas: ['O log diz o usuário. A tabela funcionarios diz o nome.', 'wpaiva = ?', 'Resposta: B'],
       pista: 'Responsável: Wellington Paiva (wpaiva), analista de TI do Detran.',
-      sucesso: `Wellington Paiva. Ele criou uma coluna para marcar carros "isentos" de uma quadrilha
-de clones ligada ao irmão, Rogério. O que ele fez com os DADOS depois disso
-(multas apagadas, dono trocado) está no log, em comandos DML.
-Esse é o assunto do seu próximo caso.`,
+      sucesso: `Wellington Paiva. Ele criou uma coluna para marcar três carros como "isentos".
+Dois deles são placas clonadas rodando no Recife; o terceiro é do Rogério Paiva,
+parente dele (mesmo sobrenome; a polícia confirmou depois que são irmãos).
+O que ele fez com os DADOS (multas apagadas, dono trocado, procedimento trocado)
+está no log, em comandos DML. A perícia do Detran segue com esse log; no próximo
+caso você aprende a ler esse tipo de comando.`,
     },
   ];
 
@@ -606,10 +612,10 @@ Esse é o assunto do seu próximo caso.`,
 
   * WELLINGTON PAIVA (wpaiva), analista de TI do Detran - afastado
     e preso. Criou a coluna "isento" para proteger três carros
-    clonados de uma quadrilha ligada ao irmão.
+    de uma quadrilha de placas clonadas ligada ao irmão.
 
-  * ROGÉRIO PAIVA - investigado. A planilha antiga foi adulterada
-    para colocar o nome dele como dono do QRT4E21 desde 2024.
+  * ROGÉRIO PAIVA - investigado. Dono do QRT4E21, o nome dele
+    aparece ligado ao carro desde 2024 na planilha antiga.
 
  Recomendações da DRCC ao Detran:
    1. Quem altera a estrutura do banco (DDL) precisa de aprovação.
@@ -617,16 +623,17 @@ Esse é o assunto do seu próximo caso.`,
       normalizadas, com telefones numa tabela própria.
    3. Apreensões passam a ser registradas na tabela que você criou.
 
- O que ainda falta: os comandos de DADOS que o Wellington rodou
- depois do ALTER (UPDATE, DELETE, INSERT). Para ler isso você
- precisa de DML. Próxima parada: Caso 02.
+ A perícia do Detran segue com o log: os comandos de DADOS que
+ o Wellington rodou depois do ALTER (UPDATE, DELETE, INSERT).
+ Ler esse tipo de comando é o que você aprende no Caso 02.
 
 =================================================================
 `;
 
   const INTRO = `Quinta-feira, 24 de setembro de 2026. Seu primeiro dia na DRCC.
 O Detran do Vale do Mandacaru ligou: três carros com dezenas de multas
-pararam de receber cobrança, como se tivessem sumido do sistema.
+pararam de ser cobrados. As multas antigas sumiram e as novas aparecem
+como pagas, sem ninguém ter pago.
 Ninguém lá sabe explicar. Alguém mexeu no banco de dados.
 
 Antes de caçar culpados, você vai aprender como um banco é projetado
@@ -640,9 +647,9 @@ e construído. É isso que vai permitir enxergar o que foi mexido.`;
     nivel: 'Modelo ER, DDL e normalização',
     disciplina: 'BD1',
     dificuldade: 1,
-    sinopse: 'Três carros clonados pararam de receber multas no Detran. Alguém mexeu na estrutura do banco. Aprenda como um banco é projetado (modelo ER), construído (DDL) e organizado (normalização), e descubra o que foi alterado.',
+    sinopse: 'As multas de três carros sumiram do Detran, e as novas aparecem como pagas. Alguém mexeu na estrutura do banco. Aprenda como um banco é projetado (modelo ER), construído (DDL) e organizado (normalização), e descubra o que foi alterado.',
     assuntos: ['Tabelas', 'Modelo ER', 'Cardinalidade', 'Chave primária', 'Chave estrangeira', 'CREATE TABLE', 'ALTER TABLE', 'DROP', 'Normalização (1FN, 2FN, 3FN)'],
-    manchete: 'DETRAN: CARROS CLONADOS PARAM DE RECEBER MULTAS',
+    manchete: 'DETRAN: MULTAS DE TRÊS CARROS SOMEM DO SISTEMA',
     chefe: 'DELEGADA IARA',
     intro: INTRO,
     capitulos: CAPITULOS,

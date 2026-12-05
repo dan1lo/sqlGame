@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DRCC-DOS · SQL Game</title>
   <link rel="stylesheet" href="css/terminal.css">
+  <script src="js/i18n.js"></script>
 </head>
 <body>
   <div class="crt em-home" id="crt">
@@ -25,10 +26,13 @@
         <div class="home-dossie" id="home-dossie"></div>
       </div>
       <div class="home-rodape">
-        <span>↑ ↓ escolher caso · ENTER abrir · M música</span>
+        <span>↑ ↓ escolher caso · ENTER abrir · M música · T trilha</span>
         <button type="button" id="btn-como">[ Como jogar ]</button>
         <button type="button" id="btn-prof">[ Para professores ]</button>
         <button type="button" class="btn-musica">[ ♪ Música: desligada ]</button>
+        <button type="button" class="btn-trilha">[ Trilha: Investigação ]</button>
+        <button type="button" id="btn-sobre">[ Sobre ]</button>
+        <button type="button" id="btn-idioma" lang="en">[ English ]</button>
       </div>
       <div class="ticker"><div class="ticker-txt" id="ticker"></div></div>
     </section>
@@ -64,6 +68,13 @@
   <script src="js/casos/caso04-db.js"></script>
   <script src="js/casos/caso04-missoes.js"></script>
   <script src="js/casos/em-breve.js"></script>
+  <script>
+    // Textos em inglês: só carregam com ?lang=en (ou a escolha salva). Ver js/i18n.js.
+    if (window.SQLGAME_LANG === 'en') {
+      ['js/guia-en.js', 'js/casos/caso01-missoes-en.js', 'js/casos/caso02-missoes-en.js', 'js/casos/caso03-missoes-en.js', 'js/casos/caso04-missoes-en.js']
+        .forEach(function (f) { document.write('<script src="' + f + '"><\/script>'); });
+    }
+  </script>
   <script src="js/musica.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/terminal.js"></script>

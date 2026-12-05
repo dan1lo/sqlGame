@@ -2,6 +2,8 @@
 
 ## 1. O que tinha no repositório de 2020
 
+(A ideia de ensinar SQL com um jogo é de 2018; o protótipo em PHP é de 2020.)
+
 Está tudo em `legacy/`. Resumo do que encontrei:
 
 - **Stack:** PHP + MySQL (XAMPP), jQuery, uma tabela `questoes` com `pergunta`, `resposta` e `errada`.
@@ -27,7 +29,7 @@ Está tudo em `legacy/`. Resumo do que encontrei:
 
 ## 3. Caso 01: Operação Borracha (modelo ER, DDL e normalização)
 
-**Premissa.** Quinta-feira, 24/09/2026, primeiro dia do(a) agente na DRCC. Três carros clonados do Detran do Vale do Mandacaru pararam de receber multas. Antes de caçar o culpado, o aluno aprende como um banco é projetado (ER), construído (DDL) e organizado (normalização), e com isso enxerga o que foi mexido: uma coluna `isento` criada com `ALTER TABLE` às 23:31 de 20/09 e uma planilha antiga adulterada. O culpado é Wellington Paiva (`wpaiva`), analista de TI.
+**Premissa.** Quinta-feira, 24/09/2026, primeiro dia do(a) agente na DRCC. As multas de três carros do Detran do Vale do Mandacaru sumiram e as novas aparecem como pagas. Antes de caçar o culpado, o aluno aprende como um banco é projetado (ER), construído (DDL) e organizado (normalização), e com isso enxerga o que foi mexido: uma coluna `isento` criada com `ALTER TABLE` às 23:31 de 20/09 e uma planilha antiga adulterada. O culpado é Wellington Paiva (`wpaiva`), analista de TI.
 
 Quase não há `SELECT`: só `SELECT *` para abrir tabelas. A maior parte das missões é de múltipla escolha (modelo ER, leitura de DDL, formas normais) e de laboratório (escrever `CREATE TABLE` e `ALTER TABLE`).
 
