@@ -4,6 +4,8 @@
 //   3. Frevo Digital: si bemol maior, 150 BPM, caixa de frevo, baixo nos tempos, "metais" em onda quadrada.
 //   4. Interrogatório: mi menor, 80 BPM, batida de coração, relógio, sinos soltos.
 //   5. Plantão da Madrugada: lo-fi, 72 BPM, acordes com sétima, swing e chiado de vinil.
+//   6. Jazz da Delegacia: dó menor, 120 BPM com swing, baixo caminhando, prato de condução,
+//      acordes de piano no contratempo e um trompete abafado. É a trilha padrão.
 // Também toca um jingle quando uma missão é cumprida.
 (function () {
   'use strict';
@@ -230,7 +232,47 @@
     },
   };
 
-  const TRILHAS = [T1, T2, T3, T4, T5];
+  // ---------- trilha 6: Jazz da Delegacia ----------
+  // ii-V-i em dó menor e volta pelo Ab7: Dm7(b5) G7 Cm7 Ab7.
+  const T6 = {
+    nome: 'Jazz da Delegacia',
+    bpm: 120,
+    // baixo caminhando: quatro semínimas por compasso, a última aproxima o próximo acorde
+    baixo: [[38, 41, 45, 44], [43, 47, 50, 49], [48, 51, 43, 45], [44, 48, 51, 39]],
+    piano: [[53, 56, 60, 62], [53, 56, 59, 62], [51, 55, 58, 62], [51, 54, 60, 63]],
+    trompete: {
+      0: 72, 6: 74, 8: 77, 12: 75, 14: 74,
+      16: 71, 22: 74, 24: 77, 26: 80, 28: 79,
+      32: 75, 40: 72, 42: 70, 44: 67,
+      48: 68, 54: 72, 56: 75, 60: 78, 62: 77,
+    },
+    agendar(p, t, v, PASSO) {
+      const c = Math.floor(p / 16);
+      const d = p % 16;
+      const swing = d % 4 === 2 ? PASSO * 0.33 : 0;
+      // baixo
+      if (d % 4 === 0) nota(this.baixo[c][d / 4], t, PASSO * 3.6, 'triangle', 0.85);
+      // prato de condução: tim, tim-ga-tim
+      if (d % 4 === 0) chiado(t, d % 8 === 0 ? 0.1 : 0.14, 0.25, 'highpass', 6000);
+      if (d === 6 || d === 14) chiado(t + swing, 0.08, 0.12, 'highpass', 6000);
+      // chimbal de pé nos tempos 2 e 4, vassourinha leve na caixa
+      if (d === 4 || d === 12) chiado(t, 0.06, 0.04, 'highpass', 9000);
+      if (d % 2 === 0 && Math.random() < 0.5) chiado(t + swing, 0.025, 0.08, 'bandpass', 2500);
+      // piano: acordes curtos no contratempo (o padrão muda a cada volta)
+      const comp = v % 2 ? [6, 10] : [2, 14];
+      if (comp.includes(d)) this.piano[c].forEach((m) => nota(m, t + swing, PASSO * 1.4, 'triangle', 0.06));
+      // trompete abafado: entra na segunda volta, descansa a cada quatro
+      const m = this.trompete[p];
+      if (m !== undefined && v >= 1 && v % 4 !== 3) {
+        const longa = p === 32 || p === 8 || p === 62;
+        nota(m, t + swing, PASSO * (longa ? 5 : 1.8), 'square', 0.09);
+        nota(m, t + swing, PASSO * (longa ? 5 : 1.8), 'sine', 0.12);
+      }
+    },
+  };
+
+  const TRILHAS = [T1, T2, T3, T4, T5, T6];
+  const PADRAO = 5; // Jazz da Delegacia, para quem nunca escolheu uma trilha
 
   function tique() {
     const tr = TRILHAS[atual];
@@ -287,7 +329,10 @@
   const ouvintes = [];
   function avisar() { ouvintes.forEach((fn) => fn(ligada, TRILHAS[atual].nome)); }
 
-  atual = Math.min(TRILHAS.length - 1, Math.max(0, parseInt(ler(PREF_TRILHA), 10) || 0));
+  {
+    const salvo = parseInt(ler(PREF_TRILHA), 10);
+    atual = Number.isNaN(salvo) ? PADRAO : Math.min(TRILHAS.length - 1, Math.max(0, salvo));
+  }
 
   // Navegadores só deixam tocar som depois de um clique ou tecla.
   // Se a pessoa deixou ligada da última vez, liga no primeiro gesto.

@@ -56,6 +56,7 @@
     'Frevo Digital': 'Digital Frevo',
     'Interrogatório': 'Interrogation',
     'Plantão da Madrugada': 'Night Shift',
+    'Jazz da Delegacia': 'Precinct Jazz',
     'AGENTE <b>{0}</b> · {1} caso(s) resolvido(s) · {2} pts ': 'AGENT <b>{0}</b> · {1} solved · {2} pts ',
     'Trocar nome': 'Change name',
     '[trocar]': '[change]',
@@ -324,7 +325,7 @@
       '  PROCEDURES          lists the database procedures (CALL only in the lab)\n' +
       '  KEYBOARD            turns the clickable SQL blocks on/off\n' +
       '  MUSIC               turns the soundtrack on/off (F8)\n' +
-      '  TRACK [n]           switches the music (1 to 5)  \n' +
+      '  TRACK [n]           switches the music (1 to 6)  \n' +
       '  ABOUT               who made the game\n' +
       '  CLEAR               clears the screen\n' +
       '  RESTART             erases your progress in the open case\n' +
