@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const CODIGO = '';
+  const CODIGO = 'drcc-dos';
 
   const local = /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) || location.protocol === 'file:';
   const ligado = CODIGO && !local;
