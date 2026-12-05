@@ -494,7 +494,7 @@
   PROCEDIMENTOS       lista os procedimentos do banco (CALL só no laboratório)
   TECLADO             liga/desliga os blocos de SQL clicáveis
   MUSICA              liga/desliga a trilha sonora (F8)
-  TRILHA [n]          troca a música (1 Investigação, 2 Perseguição)
+  TRILHA [n]          troca a música (1 a 5)
   SOBRE               quem fez o jogo
   LIMPAR              limpa a tela
   REINICIAR           apaga o progresso do caso aberto

@@ -1,6 +1,9 @@
 // Trilhas 8-bit originais, geradas na hora com Web Audio (sem arquivos de áudio).
 //   1. Investigação: lá menor, 104 BPM, baixo sincopado, arpejo e melodia que entra e sai.
 //   2. Perseguição: ré menor, 132 BPM, bumbo e caixa, baixo em oitavas, lead em dente de serra.
+//   3. Frevo Digital: si bemol maior, 150 BPM, caixa de frevo, baixo nos tempos, "metais" em onda quadrada.
+//   4. Interrogatório: mi menor, 80 BPM, batida de coração, relógio, sinos soltos.
+//   5. Plantão da Madrugada: lo-fi, 72 BPM, acordes com sétima, swing e chiado de vinil.
 // Também toca um jingle quando uma missão é cumprida.
 (function () {
   'use strict';
@@ -133,7 +136,101 @@
     },
   };
 
-  const TRILHAS = [T1, T2];
+  // ---------- trilha 3: Frevo Digital ----------
+  // Duas partes que se alternam a cada volta: A (Bb Eb F7 Bb) e B (Gm Cm F Bb).
+  const T3 = {
+    nome: 'Frevo Digital',
+    bpm: 150,
+    baixo: [[46, 39, 41, 46], [43, 48, 41, 46]],
+    quinta: [[53, 46, 48, 53], [50, 55, 48, 53]],
+    metais: [
+      [ // parte A
+        { 0: 77, 2: 74, 3: 77, 6: 82, 8: 81, 10: 79, 11: 77, 14: 74 },
+        { 0: 79, 2: 75, 3: 79, 6: 82, 8: 84, 10: 82, 11: 79, 14: 75 },
+        { 0: 81, 2: 77, 3: 81, 6: 84, 8: 87, 10: 84, 11: 81, 14: 75 },
+        { 0: 74, 2: 77, 4: 82, 8: 82 },
+      ],
+      [ // parte B
+        { 0: 79, 2: 82, 3: 79, 6: 74, 8: 79, 10: 82, 11: 86, 14: 82 },
+        { 0: 84, 2: 79, 3: 84, 6: 87, 8: 84, 10: 79, 11: 75, 14: 72 },
+        { 0: 77, 2: 81, 3: 84, 6: 89, 8: 87, 9: 86, 10: 84, 11: 81, 14: 77 },
+        { 0: 82, 2: 77, 4: 74, 8: 70 },
+      ],
+    ],
+    agendar(p, t, v, PASSO) {
+      const c = Math.floor(p / 16);
+      const d = p % 16;
+      const parte = v % 2;
+      // baixo: tônica no tempo, quinta no contratempo
+      if (d % 4 === 0) nota(this.baixo[parte][c], t, PASSO * 1.5, 'triangle', 0.9);
+      if (d % 4 === 2) nota(this.quinta[parte][c], t, PASSO * 1.2, 'triangle', 0.6);
+      // bateria de frevo: surdo nos tempos, caixa em semicolcheias com acentos
+      if (d === 0 || d === 8) bumbo(t, 0.8);
+      caixa(t, d % 4 === 2 || d === 15 ? 0.3 : 0.07);
+      // "metais": notas curtas, a última de cada parte é longa
+      const n = this.metais[parte][c][d];
+      if (n !== undefined && v >= 1) {
+        const longa = c === 3 && d === 8;
+        nota(n, t, PASSO * (longa ? 6 : 1.3), 'square', 0.17);
+        if (!longa) nota(n - 12, t, PASSO * 1.1, 'square', 0.06);
+      }
+      // na primeira volta, só ritmo e baixo, com estocadas de acorde
+      if (v === 0 && (d === 2 || d === 6 || d === 10 || d === 14)) nota(this.quinta[0][c] + 24, t, PASSO * 0.6, 'square', 0.08);
+    },
+  };
+
+  // ---------- trilha 4: Interrogatório ----------
+  const T4 = {
+    nome: 'Interrogatório',
+    bpm: 80,
+    baixo: [40, 36, 33, 35],                                   // Em C Am B
+    sinos: { 6: 76, 22: 79, 26: 78, 38: 72, 44: 71, 54: 75, 58: 71 },
+    resposta: { 10: 83, 30: 84, 46: 81, 62: 78 },
+    agendar(p, t, v, PASSO) {
+      const c = Math.floor(p / 16);
+      const d = p % 16;
+      // baixo longo, um por compasso
+      if (d === 0) nota(this.baixo[c], t, PASSO * 15, 'triangle', 0.7);
+      // batida de coração: tum-tum
+      if (d === 0 || d === 8) bumbo(t, 0.55);
+      if (d === 2 || d === 10) bumbo(t, 0.3);
+      // relógio da sala
+      if (d % 4 === 0) chiado(t, 0.05, 0.02, 'highpass', 9000);
+      // sinos soltos, e uma resposta aguda nas voltas pares
+      if (this.sinos[p] !== undefined) nota(this.sinos[p], t, PASSO * 8, 'sine', 0.22);
+      if (v % 2 === 1 && this.resposta[p] !== undefined) nota(this.resposta[p], t, PASSO * 10, 'sine', 0.1);
+    },
+  };
+
+  // ---------- trilha 5: Plantão da Madrugada ----------
+  const T5 = {
+    nome: 'Plantão da Madrugada',
+    bpm: 72,
+    acordes: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], // Fmaj7 Em7 Dm7 Cmaj7
+    baixo: [41, 40, 38, 36],
+    melodia: { 4: 72, 7: 71, 8: 69, 20: 67, 24: 64, 36: 65, 39: 64, 40: 62, 52: 60, 56: 64, 60: 67 },
+    agendar(p, t, v, PASSO) {
+      const c = Math.floor(p / 16);
+      const d = p % 16;
+      const swing = d % 4 === 2 ? PASSO * 0.33 : 0;   // colcheia do contratempo atrasada
+      // acorde macio no começo do compasso e um toque leve no fim
+      if (d === 0) this.acordes[c].forEach((m) => nota(m, t, PASSO * 14, 'triangle', 0.045));
+      if (d === 10) this.acordes[c].slice(1).forEach((m) => nota(m + 12, t + swing, PASSO * 2, 'sine', 0.03));
+      // baixo
+      if (d === 0) nota(this.baixo[c], t, PASSO * 5, 'triangle', 0.8);
+      if (d === 7) nota(this.baixo[c] + 7, t + PASSO * 0.33, PASSO * 3, 'triangle', 0.5);
+      // bateria preguiçosa
+      if (d === 0 || d === 9) bumbo(t + (d === 9 ? PASSO * 0.33 : 0), 0.6);
+      if (d === 4 || d === 12) caixa(t, 0.13);
+      if (d % 2 === 0) chimbal(t + swing, d % 4 === 0 ? 0.08 : 0.05);
+      // chiado de vinil
+      if (Math.random() < 0.2) chiado(t + Math.random() * PASSO, 0.025, 0.015, 'highpass', 4000);
+      // melodia só nas voltas ímpares
+      if (v % 2 === 1 && this.melodia[p] !== undefined) nota(this.melodia[p], t + swing, PASSO * 3, 'triangle', 0.16);
+    },
+  };
+
+  const TRILHAS = [T1, T2, T3, T4, T5];
 
   function tique() {
     const tr = TRILHAS[atual];
